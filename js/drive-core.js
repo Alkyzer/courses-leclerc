@@ -55,6 +55,8 @@ export function parseFormat(detail) {
   if (m) { const [u, f] = UNIT[m[2]]; return { size: Math.round(num(m[1]) * f), unit: u }; }
   m = s.match(/(?:^|[\s-])x\s*(\d+)\b/);
   if (m) return { size: Number(m[1]), unit: 'pièce' };
+  m = s.match(/(?:^|[\s-])(\d+)\s*p\b/);
+  if (m) return { size: Number(m[1]), unit: 'pièce' };
   return null;
 }
 

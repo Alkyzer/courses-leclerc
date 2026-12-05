@@ -28,6 +28,7 @@ test('parseFormat comprend les formats courants', () => {
   assert.deepEqual(parseFormat('Soda 1,5L'), { size: 1500, unit: 'ml' });
   assert.deepEqual(parseFormat('Plein Air - x12'), { size: 12, unit: 'pièce' });
   assert.deepEqual(parseFormat('L\'Atelier Boucherie x10 - 440g'), { size: 440, unit: 'g' });
+  assert.deepEqual(parseFormat('1p'), { size: 1, unit: 'pièce' });
   assert.equal(parseFormat('Panier du Primeur'), null);
 });
 
