@@ -14,7 +14,7 @@ test('decodeEntities', () => {
 test('parseSearchHtml lit les produits intégrés à la page', () => {
   const ps = parseSearchHtml(fakeHtml(raw));
   assert.equal(ps.length, 6);
-  assert.deepEqual(ps[0], { id: 1013, nom: 'Crème fraîche entière Délisse', detail: 'Epaisse - 30% MG - 20cl', prix: 0.85, prixUnite: '4,25 € / l', dispo: true });
+  assert.deepEqual(ps[0], { id: 1013, nom: 'Crème fraîche entière Délisse', detail: 'Epaisse - 30% MG - 20cl', prix: 0.85, prixUnite: '4,25 € / l', dispo: true, enPanier: 0 });
   assert.deepEqual(parseSearchHtml('<html>rien</html>'), []);
 });
 
@@ -90,4 +90,9 @@ test('pickProduct : une autre marque passe devant si elle coûte au moins 30 % d
   assert.equal(pickProduct({ qty: 300, unit: 'g' }, ps, { brands: ['Eco+'] }).product.id, 2);
   const ps2 = [P(1, 'Crème Délisse', '20cl', 0.85), P(2, 'Crème Elle&Vire', '20cl', 0.7)];
   assert.equal(pickProduct({ qty: 200, unit: 'ml' }, ps2, { brands: ['Délisse'] }).product.id, 1);
+});
+
+test('normalizeProduct garde la quantité déjà au panier (le site attend la nouvelle quantité totale)', () => {
+  const p = normalizeProduct({ iIdProduit: 5, sLibelleLigne1: 'A', sLibelleLigne2: '', nrPVUnitaireTTC: 1, eDisponibilite: 0, iQteDisponible: 3, iQuantitePanier: 2 });
+  assert.equal(p.enPanier, 2);
 });

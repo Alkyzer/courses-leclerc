@@ -24,6 +24,7 @@ export function normalizeProduct(p) {
     prix: Number(p.nrPVUnitaireTTC) || 0,
     prixUnite: decodeEntities(p.sPrixParUniteDeMesure || ''),
     dispo: p.eDisponibilite === 0 && (p.iQteDisponible ?? 1) > 0,
+    enPanier: Number(p.iQuantitePanier) || 0,
   };
 }
 

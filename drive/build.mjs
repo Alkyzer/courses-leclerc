@@ -4,7 +4,7 @@ import { FIREBASE_CONFIG } from '../js/config.js';
 import { MARQUES_LECLERC } from '../js/data/courant.js';
 
 const root = new URL('..', import.meta.url);
-const pkgVersion = '1.0.0';
+const pkgVersion = '1.1.0';
 const core = readFileSync(new URL('js/drive-core.js', root), 'utf8')
   .replace(/^export \{[^}]*\};?\s*$/gm, '')
   .replace(/^export /gm, '');

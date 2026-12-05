@@ -57,13 +57,17 @@
     return parseSearchHtml(await r.text());
   }
 
-  function addToCart(point, id, units) {
+  // Le site attend la NOUVELLE quantité totale du produit dans le panier (vérifié le 5/12/2026).
+  const cartQty = new Map();
+  function addToCart(point, product, units) {
     const M = unsafeWindow.Managers && unsafeWindow.Managers.jsWCRS604_MgrPanier;
     if (!M || !M.ModifierQuantiteCommandee) return Promise.reject(new Error('Panier du site introuvable (rechargez la page)'));
+    const target = (cartQty.has(product.id) ? cartQty.get(product.id) : product.enPanier || 0) + units;
     return new Promise((resolve, reject) => {
-      const d = M.ModifierQuantiteCommandee({ eTypeAction: M.enuTypeAction.iINCREMENTATION_QTE, iIdProduit: id, iQuantite: units, sNoPointLivraison: point });
-      if (d && d.done) d.done(() => resolve()).fail((e) => reject(new Error(String(e && e.statusText || 'refusé'))));
-      else resolve();
+      const d = M.ModifierQuantiteCommandee({ eTypeAction: M.enuTypeAction.iINCREMENTATION_QTE, iIdProduit: product.id, iQuantite: target, sNoPointLivraison: point });
+      const ok = () => { cartQty.set(product.id, target); resolve(); };
+      if (d && d.done) d.done(ok).fail((e) => reject(new Error(String(e && e.statusText || 'refusé'))));
+      else ok();
     });
   }
 
@@ -240,7 +244,7 @@
     for (const r of todo) {
       r.status = 'Ajout…'; render();
       try {
-        await addToCart(ctx.store.point, r.pick.product.id, r.pick.units);
+        await addToCart(ctx.store.point, r.pick.product, r.pick.units);
         r.status = `✓ Ajouté (${r.pick.units})`;
         done[`checked/${encodeKey(r.item.lineKey)}`] = true;
       } catch (e) { r.status = `Échec : ${e.message}`; }
