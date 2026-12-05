@@ -1,0 +1,101 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createStore, validateCode, encodeKey, decodeKey } from '../js/store.js';
+import { createMemoryBackend } from '../js/memory-backend.js';
+
+function memStorage() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+}
+const tick = () => new Promise((r) => setTimeout(r, 5));
+function latest(store) {
+  let s = null;
+  store.onChange((x) => { s = x; });
+  return () => s;
+}
+
+test('validateCode refuse les codes vides ou trop courts', () => {
+  assert.equal(validateCode(''), false);
+  assert.equal(validateCode('abc'), false);
+  assert.equal(validateCode('mai son'), false);
+  assert.equal(validateCode('maison-42'), true);
+  assert.equal(validateCode('  maison-42  '), true);
+});
+
+test('createStore refuse un code invalide', () => {
+  assert.throws(() => createStore(createMemoryBackend(), 'ab', { storage: memStorage() }));
+});
+
+test('deux téléphones cochent en même temps : aucune coche perdue', async () => {
+  const backend = createMemoryBackend();
+  const a = createStore(backend, 'maison-42', { storage: memStorage() });
+  const b = createStore(backend, 'maison-42', { storage: memStorage() });
+  const sa = latest(a);
+  a.toggleChecked('oignon|pièce');
+  b.toggleChecked('riz|g');
+  await tick();
+  assert.deepEqual(Object.keys(sa().checked).sort(), ['oignon|pièce', 'riz|g']);
+});
+
+test('les clés avec | ou . font l\'aller-retour', () => {
+  for (const k of ['creme|ml', 'x:-Nab.c', 'q:cafe']) assert.equal(decodeKey(encodeKey(k)), k);
+  assert.ok(!/[.#$\[\]\/]/.test(encodeKey('a.b/c#d$e[f]')));
+});
+
+test('hors ligne : signal reçu et dernier état connu affiché', async () => {
+  const storage = memStorage();
+  const backend = createMemoryBackend();
+  const s1 = createStore(backend, 'maison-42', { storage });
+  s1.toggleFavorite('carbonara');
+  await tick();
+
+  const offline = createMemoryBackend({ online: false, silent: true });
+  const s2 = createStore(offline, 'maison-42', { storage });
+  const st = latest(s2);
+  let online = null;
+  s2.onOnline((o) => { online = o; });
+  await tick();
+  assert.equal(online, false);
+  assert.equal(st().favorites.carbonara, true);
+});
+
+test('Nouvelle semaine : garde les favoris, archive, garde 4 semaines max', async () => {
+  const backend = createMemoryBackend();
+  const s = createStore(backend, 'maison-42', { storage: memStorage() });
+  const st = latest(s);
+  s.toggleFavorite('chili');
+  for (let w = 0; w < 6; w++) {
+    s.setWeek([`r${w}`, 'chili']);
+    s.setPantry('oignon', 'have');
+    s.toggleChecked('riz|g');
+    s.addExtra('Piles', 'Quotidien');
+    s.toggleQuotidien('cafe');
+    await tick();
+    s.newWeek();
+    await tick();
+  }
+  const state = st();
+  assert.equal(state.favorites.chili, true);
+  assert.deepEqual(state.dinners, []);
+  assert.deepEqual(state.pantry, {});
+  assert.deepEqual(state.checked, {});
+  assert.deepEqual(state.extras, {});
+  assert.deepEqual(state.quotidien, {});
+  const hist = Object.values(state.history).sort((x, y) => x.at - y.at);
+  assert.equal(hist.length, 4);
+  assert.deepEqual(hist.at(-1).recipeIds, ['r5', 'chili']);
+});
+
+test('dîners : ajouter, + midi, retirer', async () => {
+  const s = createStore(createMemoryBackend(), 'maison-42', { storage: memStorage() });
+  const st = latest(s);
+  s.setWeek(['a', 'b']);
+  await tick();
+  s.toggleMidi(1);
+  s.setDinner(2, 'c');
+  await tick();
+  assert.deepEqual(st().dinners.map((d) => [d.slot, d.recipeId, d.midi]), [[0, 'a', false], [1, 'b', true], [2, 'c', false]]);
+  s.removeDinner(0);
+  await tick();
+  assert.deepEqual(st().dinners.map((d) => d.recipeId), ['b', 'c']);
+});
