@@ -68,3 +68,49 @@ export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = 
     .sort((a, b) => order(a[0]) - order(b[0]))
     .map(([rayon, lines]) => ({ rayon, lines: lines.sort((a, b) => a.label.localeCompare(b.label, 'fr')) }));
 }
+
+// ---- Proposition de semaine ----
+
+function pick(pool, rng) {
+  const i = Math.floor(rng() * pool.length);
+  return pool.splice(i, 1)[0];
+}
+
+/** Ordre de préférence : pools successifs dans lesquels piocher. */
+function pools(recipes, favorites, recentIds, exclude) {
+  const ok = recipes.map((r) => r.id).filter((id) => !exclude.has(id));
+  const fresh = ok.filter((id) => !recentIds.has(id));
+  return {
+    favFresh: fresh.filter((id) => favorites.has(id)),
+    otherFresh: fresh.filter((id) => !favorites.has(id)),
+    recent: ok.filter((id) => recentIds.has(id)),
+  };
+}
+
+/** 5 dîners (par défaut), surtout des favoris, en évitant les plats récents. */
+export function proposeWeek({ recipes, favorites, recentIds, count = 5, rng = Math.random }) {
+  const p = pools(recipes, favorites, recentIds, new Set());
+  const n = Math.min(count, recipes.length);
+  const wantFav = Math.max(0, n - 1); // ~4 sur 5 : laisse une place à la nouveauté
+  const out = [];
+  while (out.length < wantFav && p.favFresh.length) out.push(pick(p.favFresh, rng));
+  while (out.length < n && p.otherFresh.length) out.push(pick(p.otherFresh, rng));
+  while (out.length < n && p.favFresh.length) out.push(pick(p.favFresh, rng));
+  while (out.length < n && p.recent.length) out.push(pick(p.recent, rng));
+  return out;
+}
+
+/** Un autre dîner pour la case `index`, jamais déjà présent dans la semaine. */
+export function swapDinner({ recipes, currentIds, index, favorites, recentIds, rng = Math.random }) {
+  const p = pools(recipes, favorites, recentIds, new Set(currentIds));
+  const preferFav = rng() < 0.7;
+  const order = preferFav ? [p.favFresh, p.otherFresh, p.recent] : [p.otherFresh, p.favFresh, p.recent];
+  for (const pool of order) if (pool.length) return pick(pool, rng);
+  return currentIds[index];
+}
+
+/** Ids des plats des `weeks` dernières semaines de l'historique. */
+export function recentFromHistory(history, weeks = 2) {
+  const entries = Object.values(history || {}).filter(Boolean).sort((a, b) => b.at - a.at).slice(0, weeks);
+  return new Set(entries.flatMap((e) => e.recipeIds || []));
+}
