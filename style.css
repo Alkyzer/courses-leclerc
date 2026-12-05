@@ -100,3 +100,4 @@ nav#tabs .badge { position: relative; }
 .star { width: 48px; height: 48px; border: 0; background: none; font-size: 24px; color: #c9c5b9; }
 .star.on { color: #e8a92e; }
 .recipe-row + .recipe-row { margin-top: 8px; }
+.banner.erreur { background: #b3402a; }

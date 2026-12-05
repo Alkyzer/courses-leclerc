@@ -2,7 +2,7 @@ import { buildShoppingList, scaleIngredients, formatQty, proposeWeek, swapDinner
 import { RECETTES } from './data/recettes.js';
 import { RAYONS, BASES, QUOTIDIEN } from './data/courant.js';
 import { createStore, validateCode } from './store.js';
-import { createMemoryBackend } from './memory-backend.js';
+import { createMemoryBackend, createOfflineBackend } from './memory-backend.js';
 import { FIREBASE_CONFIG } from './config.js';
 
 const recipesById = Object.fromEntries(RECETTES.map((r) => [r.id, r]));
@@ -39,7 +39,8 @@ async function boot() {
     const { createFirebaseBackend } = await import('./firebase-backend.js');
     start(await createFirebaseBackend(FIREBASE_CONFIG), code);
   } catch (e) {
-    renderSetup('code', 'Impossible de joindre la base de données. Vérifiez la connexion puis réessayez.');
+    // Pas de réseau au démarrage : on affiche la dernière copie connue, en lecture seule.
+    start(createOfflineBackend(), code);
   }
 }
 
@@ -52,6 +53,11 @@ function start(backend, code, { demo = false } = {}) {
   $('setup').hidden = true;
   $('tabs').hidden = false;
   store.onOnline((online) => { $('offline').hidden = online; });
+  store.onError(() => {
+    const b = $('dberror');
+    b.textContent = 'La base de données refuse l\'accès : les changements ne sont pas enregistrés. Vérifiez les règles Firebase (README, étape 1.4).';
+    b.hidden = false;
+  });
   store.onChange((s) => { state = s; render(); });
   for (const b of document.querySelectorAll('#tabs button')) {
     b.addEventListener('click', () => { ui.tab = b.dataset.tab; ui.confirm = null; window.scrollTo(0, 0); render(); });
@@ -78,7 +84,7 @@ function renderSetup(kind, error = '') {
     el('button', { class: 'btn', text: 'Rejoindre', onclick: () => {
       const v = input.value.trim();
       if (!validateCode(v)) { err.textContent = 'Code trop court ou caractères non autorisés (lettres, chiffres, tirets ; 6 minimum).'; return; }
-      safeSet(CODE_KEY, v);
+      safeSet(CODE_KEY, v.toLowerCase());
       location.reload();
     } }),
     err,
@@ -163,6 +169,15 @@ function renderSemaine() {
       confirmBox('new', 'Archiver cette semaine et tout remettre à zéro (dîners, placards, liste) ? Les favoris sont gardés.', 'Nouvelle semaine', () => { ui.open = {}; store.newWeek(); }));
   }
   if (ui.demo) s.append(el('p', { class: 'notice', text: 'Mode démo : rien n\'est enregistré ni partagé.' }));
+  else {
+    s.append(el('h2', { text: 'Foyer' }),
+      el('p', { class: 'sub', text: `Code foyer : ${store.code} — le même sur les deux téléphones.` }),
+      el('button', { class: 'btn discret', text: 'Changer de code foyer', onclick: () => { ui.confirm = 'code'; render(); } }),
+      confirmBox('code', 'Quitter ce foyer sur ce téléphone et saisir un autre code ? Les données du foyer ne sont pas effacées.', 'Changer', () => {
+        try { localStorage.removeItem(CODE_KEY); } catch { /* rien */ }
+        location.reload();
+      }));
+  }
 }
 
 function doPropose() {
@@ -303,4 +318,5 @@ function renderSheet() {
   if (keepFocus) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
 }
 
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 boot();

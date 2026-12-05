@@ -31,7 +31,7 @@ export function normalize(raw) {
 
 export function createStore(backend, rawCode, { storage = globalThis.localStorage } = {}) {
   if (!validateCode(rawCode)) throw new Error('Code foyer invalide');
-  const code = rawCode.trim();
+  const code = rawCode.trim().toLowerCase();
   const root = `households/${code}`;
   const cacheKey = `courses:${code}`;
   const listeners = new Set();
@@ -58,6 +58,7 @@ export function createStore(backend, rawCode, { storage = globalThis.localStorag
     code,
     onChange(cb) { listeners.add(cb); cb(normalize(raw)); return () => listeners.delete(cb); },
     onOnline(cb) { return backend.onConnection(cb); },
+    onError(cb) { return backend.onError ? backend.onError(cb) : () => {}; },
     state: () => normalize(raw),
 
     setWeek(recipeIds) {

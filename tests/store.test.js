@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore, validateCode, encodeKey, decodeKey } from '../js/store.js';
-import { createMemoryBackend } from '../js/memory-backend.js';
+import { createMemoryBackend, createOfflineBackend } from '../js/memory-backend.js';
 
 function memStorage() {
   const m = new Map();
@@ -98,4 +98,32 @@ test('dîners : ajouter, + midi, retirer', async () => {
   s.removeDinner(0);
   await tick();
   assert.deepEqual(st().dinners.map((d) => d.recipeId), ['b', 'c']);
+});
+
+test('code foyer mis en minuscules : Maison-42 et maison-42 = même foyer', () => {
+  const s = createStore(createMemoryBackend(), '  Maison-42 ', { storage: memStorage() });
+  assert.equal(s.code, 'maison-42');
+});
+
+test('démarrage à froid hors ligne : le backend hors ligne montre la copie locale', async () => {
+  const storage = memStorage();
+  const s1 = createStore(createMemoryBackend(), 'maison-42', { storage });
+  s1.toggleFavorite('chili');
+  await tick();
+  const s2 = createStore(createOfflineBackend(), 'maison-42', { storage });
+  const st = latest(s2);
+  let online = null;
+  s2.onOnline((o) => { online = o; });
+  await tick();
+  assert.equal(online, false);
+  assert.equal(st().favorites.chili, true);
+});
+
+test('une écriture refusée par la base est signalée', async () => {
+  const s = createStore(createMemoryBackend({ failWrites: true }), 'maison-42', { storage: memStorage() });
+  let err = null;
+  s.onError((e) => { err = e; });
+  s.toggleChecked('riz|g');
+  await tick();
+  assert.ok(err, 'onError appelé');
 });
