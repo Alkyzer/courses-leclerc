@@ -1,10 +1,10 @@
 // Garde une copie de l'appli pour l'ouvrir sans réseau (au Drive, en magasin…).
 // Réseau d'abord (pour recevoir les mises à jour), copie locale si pas de réseau.
-const CACHE = 'courses-v4';
+const CACHE = 'courses-v5';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'js/app.js', 'js/core.js', 'js/store.js', 'js/memory-backend.js', 'js/firebase-backend.js', 'js/config.js',
-  'js/data/recettes.js', 'js/data/courant.js',
+  'js/data/recettes.js', 'js/data/courant.js', 'js/data/habituels.js', 'js/drive-core.js',
 ];
 const SDK_HOST = 'www.gstatic.com';
 

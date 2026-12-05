@@ -1,6 +1,7 @@
-import { buildShoppingList, scaleIngredients, formatQty, fillStep, proposeWeek, swapDinner, recentFromHistory, RAYON_QUOTIDIEN } from './core.js';
+import { buildShoppingList, buildDriveItems, scaleIngredients, formatQty, fillStep, proposeWeek, swapDinner, recentFromHistory, RAYON_QUOTIDIEN } from './core.js';
 import { RECETTES } from './data/recettes.js';
-import { RAYONS, BASES, QUOTIDIEN, PACKS } from './data/courant.js';
+import { RAYONS, BASES, QUOTIDIEN, PACKS, RECHERCHE_DRIVE } from './data/courant.js';
+import { HABITUELS } from './data/habituels.js';
 import { createStore, validateCode } from './store.js';
 import { createMemoryBackend, createOfflineBackend } from './memory-backend.js';
 import { FIREBASE_CONFIG } from './config.js';
@@ -97,6 +98,7 @@ function render() {
   for (const t of ['semaine', 'placards', 'liste']) $(t).hidden = ui.tab !== t;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.tab === ui.tab);
   ({ semaine: renderSemaine, placards: renderPlacards, liste: renderListe })[ui.tab]();
+  if (!ui.demo) store.publishDriveList(buildDriveItems({ ...listInputs(), recherche: RECHERCHE_DRIVE }));
   renderSheet();
 }
 
@@ -234,34 +236,54 @@ function renderPlacards() {
     el('button', { class: 'btn', text: 'Voir la liste de courses →', onclick: () => { ui.tab = 'liste'; window.scrollTo(0, 0); render(); } }));
 }
 
-function currentList() {
+function listInputs() {
   // Les produits de base marqués « à acheter » rejoignent la liste.
   const weekKeys = new Set(weekIngredients().map((i) => i.key));
   const extraBases = BASES.filter((b) => !weekKeys.has(b.key) && state.pantry[b.key] === 'buy');
-  const baseRecipe = extraBases.length
-    ? { id: '__bases', ingredients: extraBases.map((b) => ({ ...b, qty: 1, unit: '' })) }
-    : null;
   const dinners = state.dinners.map((d) => ({ recipeId: d.recipeId, midi: d.midi }));
-  const byId = baseRecipe ? { ...recipesById, __bases: baseRecipe } : recipesById;
-  if (baseRecipe) dinners.push({ recipeId: '__bases', midi: false });
-  return buildShoppingList({ dinners, recipesById: byId, pantry: state.pantry, extras: state.extras,
-    quotidien: state.quotidien, quotidienItems: QUOTIDIEN, rayons: RAYONS, personnes: state.personnes, packs: PACKS });
+  let byId = recipesById;
+  if (extraBases.length) {
+    // 1 unité, sans unité de mesure : « Huile d'olive », « Sel »…
+    byId = { ...recipesById, __bases: { id: '__bases', ingredients: extraBases.map((b) => ({ ...b, qty: state.personnes, unit: '' })) } };
+    dinners.push({ recipeId: '__bases', midi: false });
+  }
+  return { dinners, recipesById: byId, pantry: state.pantry, extras: state.extras, quotidien: state.quotidien, quotidienItems: QUOTIDIEN,
+    habituels: state.habituels, habituelItems: HABITUELS, personnes: state.personnes };
 }
+
+function currentList() {
+  return buildShoppingList({ ...listInputs(), rayons: RAYONS, packs: PACKS });
+}
+
+const euros = (x) => `${x.toFixed(2).replace('.', ',')} €`;
 
 function renderListe() {
   const s = $('liste');
   const groups = currentList();
   const lines = groups.flatMap((g) => g.lines);
   const done = lines.filter((l) => state.checked[l.lineKey]).length;
+  const prix = lines.map((l) => state.drivePrix[l.lineKey]).filter(Boolean);
+  const total = prix.reduce((t, p) => t + (Number(p.total) || 0), 0);
   s.replaceChildren(
     el('h1', { text: 'Liste' }),
     el('p', { class: 'sub' }, lines.length ? el('span', { class: 'progress', text: `${done} / ${lines.length} dans le panier` }) : 'Rien à acheter pour l\'instant.'));
+  if (prix.length) {
+    s.append(el('div', { class: 'notice total' }, el('strong', { text: `Total Drive : ${euros(total)}` }),
+      el('span', { text: prix.length < lines.length ? ` (${prix.length} articles sur ${lines.length} chiffrés)` : ' (tous les articles chiffrés)' })));
+  }
 
   for (const g of groups) {
     s.append(el('h2', { text: g.rayon }), el('div', { class: 'card' }, g.lines.map((l) => {
       const isDone = !!state.checked[l.lineKey];
       const line = el('button', { class: `line${isDone ? ' done' : ''}`, onclick: () => store.toggleChecked(l.lineKey) },
-        el('span', { class: 'box', text: isDone ? '✓' : '' }), el('span', { class: 'label', text: l.label }));
+        el('span', { class: 'box', text: isDone ? '✓' : '' }),
+        el('span', { class: 'label' }, l.label, state.drivePrix[l.lineKey]
+          ? el('small', { class: 'drive', text: `${state.drivePrix[l.lineKey].produit || ''} · ${state.drivePrix[l.lineKey].units > 1 ? `${state.drivePrix[l.lineKey].units} × ` : ''}${euros(Number(state.drivePrix[l.lineKey].prix) || 0)}` })
+          : null));
+      if (l.lineKey.startsWith('h:')) {
+        return el('div', { class: 'line-wrap' }, line,
+          el('button', { class: 'x', 'aria-label': 'Retirer', text: '✕', onclick: () => store.toggleHabituel(l.lineKey.slice(2)) }));
+      }
       if (l.lineKey.startsWith('x:')) {
         return el('div', { class: 'line-wrap' }, line,
           el('button', { class: 'x', 'aria-label': 'Supprimer', text: '✕', onclick: () => store.removeExtra(l.lineKey.slice(2)) }));
@@ -272,6 +294,7 @@ function renderListe() {
 
   // Quotidien : articles prêts à cocher + ajout libre
   s.append(el('h2', { text: 'Ajouter des articles' }),
+    el('button', { class: 'btn secondaire', text: '⭐ Mes produits habituels', onclick: () => { ui.sheet = 'habituels'; ui.search = ''; render(); } }),
     el('button', { class: 'btn secondaire', text: ui.showQuotidien ? 'Fermer le quotidien' : '🧻 Ajouter du quotidien', onclick: () => { ui.showQuotidien = !ui.showQuotidien; render(); } }));
   if (ui.showQuotidien) {
     s.append(el('div', { class: 'card' }, el('div', { class: 'chips' }, QUOTIDIEN.map((q) =>
@@ -299,6 +322,7 @@ function renderListe() {
 
 function renderSheet() {
   const sh = $('sheet');
+  if (ui.sheet === 'habituels') return renderHabituels(sh);
   if (ui.sheet !== 'catalogue') { sh.hidden = true; document.body.style.overflow = ''; return; }
   sh.hidden = false;
   document.body.style.overflow = 'hidden';
@@ -329,4 +353,34 @@ function renderSheet() {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+function renderHabituels(sh) {
+  sh.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const keepFocus = document.activeElement?.classList.contains('search');
+  const search = el('input', { class: 'search', type: 'search', placeholder: 'Chercher (yaourts, papier toilette…)', value: ui.search });
+  search.addEventListener('input', () => { ui.search = search.value; renderSheet(); });
+  const q = ui.search.trim().toLowerCase();
+  const items = HABITUELS.filter((h) => !q || h.nom.toLowerCase().includes(q));
+  const groups = new Map();
+  for (const h of items) { if (!groups.has(h.rayonDrive)) groups.set(h.rayonDrive, []); groups.get(h.rayonDrive).push(h); }
+  const nb = Object.keys(state.habituels).length;
+  sh.replaceChildren(
+    el('div', { class: 'sheet-head' }, el('h1', { text: 'Mes produits habituels' }),
+      el('button', { class: 'icon-btn', 'aria-label': 'Fermer', text: '✕', onclick: () => { ui.sheet = null; render(); } })),
+    el('p', { class: 'sub', text: `${nb} sélectionné${nb > 1 ? 's' : ''} cette semaine · prix indicatifs relevés sur votre Drive` }),
+    search,
+    ...[...groups.entries()].map(([rayon, hs]) => el('div', {},
+      el('h2', { text: rayon }),
+      el('div', { class: 'card' }, hs.map((h) => {
+        const on = !!state.habituels[h.id];
+        return el('button', { class: `line${on ? ' done-sel' : ''}`, onclick: () => store.toggleHabituel(h.id) },
+          el('span', { class: `box${on ? ' on' : ''}`, text: on ? '✓' : '' }),
+          el('span', { class: 'label', text: h.nom }),
+          el('small', { class: 'prix', text: h.prix != null ? euros(h.prix) : 'indispo' }));
+      })))),
+    items.length ? null : el('p', { class: 'empty', text: 'Aucun produit ne correspond.' }),
+  );
+  if (keepFocus) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
+}
+
 boot();

@@ -25,11 +25,8 @@ export function formatQty(qty, unit) {
   return `${n} ${unit}`;
 }
 
-/**
- * Liste de courses groupée par rayon.
- * @returns {Array<{rayon:string, lines:Array<{lineKey:string,label:string}>}>}
- */
-export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = {}, quotidien = {}, quotidienItems = [], rayons = [], personnes = PORTIONS_BASE, packs = {} }) {
+/** Ingrédients des dîners, additionnés (unités comptées arrondies par recette), sans ce qu'on a déjà. */
+function collectRecipeLines({ dinners, recipesById, pantry = {}, personnes = PORTIONS_BASE }) {
   const merged = new Map();
   for (const d of dinners) {
     const recipe = recipesById[d.recipeId];
@@ -44,19 +41,31 @@ export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = 
       else merged.set(lineKey, { ...i, lineKey });
     }
   }
+  return [...merged.values()];
+}
 
+const habituelSearch = (nom) => nom.split(' — ')[0].trim();
+
+/**
+ * Liste de courses groupée par rayon.
+ * @returns {Array<{rayon:string, lines:Array<{lineKey:string,label:string}>}>}
+ */
+export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = {}, quotidien = {}, quotidienItems = [], habituels = {}, habituelItems = [], rayons = [], personnes = PORTIONS_BASE, packs = {} }) {
   const groups = new Map();
   const add = (rayon, line) => {
     if (!groups.has(rayon)) groups.set(rayon, []);
     groups.get(rayon).push(line);
   };
-  for (const i of merged.values()) {
+  for (const i of collectRecipeLines({ dinners, recipesById, pantry, personnes })) {
     const q = formatQty(i.qty, i.unit);
     const pack = packHint(i.key, i.qty, i.unit, packs);
     add(i.rayon, { lineKey: i.lineKey, label: (q ? `${i.name} — ${q}` : i.name) + (pack ? ` → ${pack}` : '') });
   }
   for (const item of quotidienItems) {
     if (quotidien[item.id]) add(RAYON_QUOTIDIEN, { lineKey: `q:${item.id}`, label: item.name });
+  }
+  for (const h of habituelItems) {
+    if (habituels[h.id]) add(h.rayon || RAYON_QUOTIDIEN, { lineKey: `h:${h.id}`, label: h.nom });
   }
   for (const [id, e] of Object.entries(extras)) {
     if (e && e.name) add(e.rayon || RAYON_QUOTIDIEN, { lineKey: `x:${id}`, label: e.name });
@@ -70,6 +79,27 @@ export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = 
   return [...groups.entries()]
     .sort((a, b) => order(a[0]) - order(b[0]))
     .map(([rayon, lines]) => ({ rayon, lines: lines.sort((a, b) => a.label.localeCompare(b.label, 'fr')) }));
+}
+
+/** Liste pour le script Drive : une entrée par ligne, avec la recherche à lancer sur le site. */
+export function buildDriveItems({ dinners, recipesById, pantry = {}, extras = {}, quotidien = {}, quotidienItems = [], habituels = {}, habituelItems = [], personnes = PORTIONS_BASE, recherche = {} }) {
+  const out = [];
+  for (const i of collectRecipeLines({ dinners, recipesById, pantry, personnes })) {
+    const r = recherche[i.key];
+    const item = { lineKey: i.lineKey, name: i.name, qty: i.qty, unit: i.unit, q: r?.q || i.name };
+    if (r?.exclure?.length) item.exclure = r.exclure;
+    out.push(item);
+  }
+  for (const it of quotidienItems) {
+    if (quotidien[it.id]) out.push({ lineKey: `q:${it.id}`, name: it.name, qty: 1, unit: '', q: it.q || it.name });
+  }
+  for (const h of habituelItems) {
+    if (habituels[h.id]) out.push({ lineKey: `h:${h.id}`, name: h.nom, qty: 1, unit: '', q: habituelSearch(h.nom), exact: h.nom });
+  }
+  for (const [id, e] of Object.entries(extras)) {
+    if (e && e.name) out.push({ lineKey: `x:${id}`, name: e.name, qty: 1, unit: '', q: e.name });
+  }
+  return out;
 }
 
 /**

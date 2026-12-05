@@ -29,6 +29,9 @@ export function normalize(raw) {
     favorites: { ...(raw.favorites || {}) },
     history: { ...(raw.history || {}) },
     personnes: clampPersonnes(raw.settings?.personnes ?? 2),
+    habituels: { ...(raw.habituels || {}) },
+    driveListe: Array.isArray(raw.drive?.liste) ? raw.drive.liste : Object.values(raw.drive?.liste || {}),
+    drivePrix: decodeObj(raw.drive?.prix),
   };
 }
 
@@ -51,6 +54,7 @@ export function createStore(backend, rawCode, { storage = globalThis.localStorag
   });
 
   const p = (...parts) => [root, ...parts].join('/');
+  let lastPublished = null;
   const toggle = (path, current) => (current ? backend.remove(path) : backend.set(path, true));
   const nextSlot = () => {
     const used = new Set(Object.keys(raw.week?.dinners || {}).map(Number));
@@ -77,6 +81,13 @@ export function createStore(backend, rawCode, { storage = globalThis.localStorag
     setPantry(key, value) { backend.set(p('pantry', encodeKey(key)), value); },
     toggleChecked(lineKey) { const k = encodeKey(lineKey); toggle(p('checked', k), raw.checked?.[k]); },
     toggleQuotidien(id) { toggle(p('quotidien', encodeKey(id)), raw.quotidien?.[encodeKey(id)]); },
+    toggleHabituel(id) { toggle(p('habituels', encodeKey(id)), raw.habituels?.[encodeKey(id)]); },
+    publishDriveList(items) {
+      const json = JSON.stringify(items);
+      if (json === lastPublished || json === JSON.stringify(normalize(raw).driveListe)) { lastPublished = json; return; }
+      lastPublished = json;
+      backend.set(p('drive', 'liste'), items);
+    },
     toggleFavorite(id) { toggle(p('favorites', encodeKey(id)), raw.favorites?.[encodeKey(id)]); },
     addExtra(name, rayon) {
       const n = String(name || '').trim().slice(0, 80);
@@ -90,7 +101,7 @@ export function createStore(backend, rawCode, { storage = globalThis.localStorag
     newWeek() {
       const ids = normalize(raw).dinners.map((d) => d.recipeId);
       const entries = Object.entries(raw.history || {}).sort((a, b) => a[1].at - b[1].at);
-      const patch = { week: null, pantry: null, checked: null, extras: null, quotidien: null };
+      const patch = { week: null, pantry: null, checked: null, extras: null, quotidien: null, habituels: null, 'drive/prix': null };
       if (ids.length) {
         const lastAt = entries.length ? entries.at(-1)[1].at : 0;
         backend.push(p('history'), { at: Math.max(Date.now(), lastAt + 1), recipeIds: ids });

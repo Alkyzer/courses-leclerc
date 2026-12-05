@@ -70,6 +70,7 @@ test('Nouvelle semaine : garde les favoris, archive, garde 4 semaines max', asyn
     s.toggleChecked('riz|g');
     s.addExtra('Piles', 'Quotidien');
     s.toggleQuotidien('cafe');
+    s.toggleHabituel('h1');
     await tick();
     s.newWeek();
     await tick();
@@ -81,6 +82,7 @@ test('Nouvelle semaine : garde les favoris, archive, garde 4 semaines max', asyn
   assert.deepEqual(state.checked, {});
   assert.deepEqual(state.extras, {});
   assert.deepEqual(state.quotidien, {});
+  assert.deepEqual(state.habituels, {});
   const hist = Object.values(state.history).sort((x, y) => x.at - y.at);
   assert.equal(hist.length, 4);
   assert.deepEqual(hist.at(-1).recipeIds, ['r5', 'chili']);
@@ -138,4 +140,41 @@ test('personnes : 2 par défaut, réglable de 1 à 8', async () => {
   assert.equal(st().personnes, 8);
   s.setPersonnes(0); await tick();
   assert.equal(st().personnes, 1);
+});
+
+test('habituels, liste Drive publiée et prix renvoyés par le script', async () => {
+  const backend = createMemoryBackend();
+  const s = createStore(backend, 'maison-42', { storage: memStorage() });
+  const st = latest(s);
+  s.toggleHabituel('h1');
+  s.publishDriveList([{ lineKey: 'creme|ml', name: 'Crème', qty: 200, unit: 'ml', q: 'crème' }]);
+  backend.set('households/maison-42/drive/prix/creme%7Cml', { prix: 0.85, total: 0.85, units: 1, produit: 'Crème Délisse' });
+  await tick();
+  assert.equal(st().habituels.h1, true);
+  assert.equal(st().driveListe.length, 1);
+  assert.equal(st().drivePrix['creme|ml'].total, 0.85);
+});
+
+test('publishDriveList n\'écrit pas si la liste n\'a pas changé', async () => {
+  const backend = createMemoryBackend();
+  let writes = 0;
+  const orig = backend.set; backend.set = (...a) => { writes++; return orig(...a); };
+  const s = createStore(backend, 'maison-42', { storage: memStorage() });
+  const items = [{ lineKey: 'a', name: 'A', qty: 1, unit: '', q: 'a' }];
+  s.publishDriveList(items); await tick();
+  s.publishDriveList(items); await tick();
+  assert.equal(writes, 1);
+});
+
+test('Nouvelle semaine vide aussi les habituels cochés et les prix du Drive', async () => {
+  const backend = createMemoryBackend();
+  const s = createStore(backend, 'maison-42', { storage: memStorage() });
+  const st = latest(s);
+  s.toggleHabituel('h1');
+  backend.set('households/maison-42/drive/prix/a', { total: 1 });
+  await tick();
+  s.newWeek();
+  await tick();
+  assert.deepEqual(st().habituels, {});
+  assert.deepEqual(st().drivePrix, {});
 });

@@ -133,3 +133,46 @@ export const PACKS = {
   petits_pois: pk(1000, 'g', 'sachet de 1 kg', 'sachets de 1 kg'),
   pain_mie: pk(16, 'pièce', 'paquet (~16 tranches)', 'paquets'),
 };
+
+// Marques maison Leclerc (Marque Repère et ses gammes) : préférées par le script Drive.
+export const MARQUES_LECLERC = [
+  'Marque Repère', 'Repère', 'Délisse', 'Les Croisés', 'Tradilège', 'Turini', "Epi d'Or", 'Notre Jardin', 'Pêche Océan',
+  'Eco+', 'Eco +', 'Comptoir du Grain', 'Saint Azay', 'Tablier Blanc', "Pom'lisse", 'Fruistar', 'Jafaden', 'Manava',
+  'Siliss', 'Dentamyl', 'Mimosa', 'Hyperdou', 'Visior', 'Clair', 'Syphon', 'Elembal', 'Mamison', 'Nustikao',
+  "P'tit Déli", 'Grainéa', 'Douceur du Verger', 'Frucci', 'Table du Monde', 'Tables du Monde', "Tablette d'Or",
+  'Bio Village', 'Nos Régions ont du Talent', 'NRT', 'Rustica', 'Tokapi', 'Panier du Primeur', 'Férial', 'De Nos Régions',
+];
+
+// Recherche précise sur le Drive pour chaque ingrédient (+ mots à exclure des résultats).
+const R = (q, exclure = []) => ({ q, exclure });
+export const RECHERCHE_DRIVE = {
+  oignon: R('oignons jaunes', ['rouge', 'frits', 'surgel']), ail: R('ail', ['semoule', 'fines herbes', 'saucisson', 'fromage']),
+  tomate: R('tomates rondes', ['cerise', 'sechee', 'concass', 'sauce', 'puree']), courgette: R('courgette', ['surgel', 'grillee']),
+  poivron: R('poivron', ['surgel', 'lanieres', 'grille']), pdt: R('pommes de terre', ['surgel', 'frites', 'puree', 'chips', 'rissol']),
+  carotte: R('carottes', ['rapees', 'petits pois', 'surgel', 'jus']), salade: R('salade iceberg', ['composee', 'pates', 'riz']),
+  champignon: R('champignons de paris', ['conserve', 'surgel', 'bocal', 'sauce']), citron: R('citron jaune', ['jus', 'tarte', 'the']),
+  avocat: R('avocat', ['sauce', 'guacamole']), poireau: R('poireaux', ['surgel', 'soupe']), concombre: R('concombre', ['sauce', 'tzatziki']),
+  poulet: R('filet de poulet', ['pane', 'nuggets', 'cordon', 'roti', 'tranche', 'dore', 'rillettes']),
+  steak_hache: R('steak haché', ['surgel']), boeuf_hache: R('viande hachée boeuf', ['surgel', 'sauce']),
+  saucisse: R('saucisses de toulouse', ['seche', 'cocktail', 'knack']), saumon: R('pavé de saumon', ['fume', 'surgel']),
+  cabillaud: R('dos de cabillaud', ['pane', 'surgel']), lardons: R('lardons fumés', ['volaille', 'des']),
+  jambon: R('jambon blanc', ['cru', 'fume', 'des', 'volaille']), chorizo: R('chorizo', ['volaille', 'pizza']),
+  pate_brisee: R('pâte brisée', ['sablee', 'feuilletee']), pate_pizza: R('pâte à pizza', ['surgel']), gnocchis: R('gnocchis', ['farcis', 'poelee']),
+  oeuf: R('oeufs frais', ['chocolat', 'paques', 'cuisson', 'dur']), creme: R('crème fraîche épaisse entière', ['legere', 'fleurette', 'uht', 'bio']),
+  lait: R('lait demi-écrémé', ['chocolat', 'amande', 'avoine', 'concentre', 'poudre']), beurre: R('beurre doux', ['cacahuete', 'karite', 'sale']),
+  gruyere: R('emmental râpé', ['bloc', 'tranche']), mozzarella: R('mozzarella', ['rapee', 'pizza', 'sticks']), parmesan: R('parmesan râpé', []),
+  feta: R('feta', ['salade', 'olives']), chevre: R('bûche de chèvre', ['miel', 'tarte']), raclette: R('fromage à raclette', ['fume', 'appareil']),
+  pates: R('pâtes penne', ['complet', 'fraiches', 'farcies']), spaghetti: R('spaghetti', ['complet', 'sauce']),
+  riz: R('riz basmati', ['cuisson rapide', 'micro', 'sachet', 'complet']), semoule: R('semoule moyenne', ['dessert', 'au lait']),
+  nouilles: R('nouilles chinoises', ['instantanees', 'curry']), tortillas: R('wraps nature', ['mais', 'chips']),
+  huile: R("huile d'olive", ['spray', 'aromatisee']), sel: R('sel fin', ['gros', 'parfume']), poivre: R('poivre noir moulu', ['baies', 'sauce']),
+  farine: R('farine de blé T45', ['complete', 'patisserie']), curry: R('curry en poudre', ['sauce', 'pate']), epices_chili: R('épices chili con carne', []),
+  sauce_soja: R('sauce soja salée', ['sucree']), bouillon: R('bouillon de légumes cubes', ['volaille', 'boeuf']), pesto: R('pesto basilic', ['rosso']),
+  lait_coco: R('lait de coco', ['boisson', 'yaourt']), tomate_concassee: R('tomates concassées', ['sauce', 'basilic']),
+  sauce_tomate: R('sauce tomate nature', ['bolognaise', 'pizza', 'basilic']), haricots_rouges: R('haricots rouges', ['chili', 'sauce']),
+  mais: R('maïs doux', ['soufflé', 'pop', 'galette', 'farine']), thon: R('thon naturel', ['huile', 'tomate', 'salade', 'mayonnaise']),
+  pois_chiches: R('pois chiches', ['farine', 'houmous']), lentilles: R('lentilles cuisinées', ['saucisse', 'corail']),
+  legumes_wok: R('légumes pour wok', ['nouilles', 'poulet']), epinards: R('épinards hachés', ['creme', 'feuilles']),
+  petits_pois: R('petits pois surgelés', ['carottes']), pain_mie: R('pain de mie nature', ['complet', 'brioche', 'sans croute']),
+  pain_burger: R('pains à burger', ['complet', 'brioche']), sucre: R('sucre en poudre', ['vanille', 'canne', 'morceaux']),
+};

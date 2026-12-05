@@ -106,3 +106,7 @@ nav#tabs .badge { position: relative; }
 .personnes .icon-btn { font-size: 22px; }
 .personnes .icon-btn:disabled { opacity: .35; }
 .temps { color: var(--gris); margin: 6px 0 10px; }
+.line .label small.drive { display: block; color: var(--gris); font-size: 13px; text-decoration: none; }
+.line small.prix { color: var(--gris); font-size: 14px; flex: none; }
+.line .box.on { background: var(--vert); border-color: var(--vert); }
+.notice.total { margin-top: 0; }

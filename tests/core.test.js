@@ -117,3 +117,27 @@ test('fillStep adapte les quantités écrites dans le texte ({~…})', () => {
   assert.equal(fillStep('{~2 c. à café}', r, 3), '3 c. à café');
   assert.equal(fillStep('{~1 L}', r, 3), '1,5 L');
 });
+
+import { buildDriveItems } from '../js/core.js';
+
+test('produits habituels cochés : ligne dans leur rayon, avec le nom exact', () => {
+  const habituelItems = [{ id: 'h1', nom: 'Yaourts Délisse — Nature - 12x125g', rayon: 'Crèmerie & œufs', prix: 1.85 }, { id: 'h2', nom: 'Autre', rayon: 'Quotidien' }];
+  const l = list({ dinners: [], recipesById: {}, habituels: { h1: true }, habituelItems });
+  assert.deepEqual(l, [{ rayon: 'Crèmerie & œufs', lines: [{ lineKey: 'h:h1', label: 'Yaourts Délisse — Nature - 12x125g' }] }]);
+});
+
+test('buildDriveItems : une entrée par ligne, avec recherche et quantités', () => {
+  const recipesById = { a: R('a', [ing('creme', 200, 'ml', 'Crèmerie & œufs', 'Crème'), ing('oeuf', 3, 'pièce', 'Crèmerie & œufs', 'Œufs')]) };
+  const items = buildDriveItems({
+    dinners: [{ recipeId: 'a', midi: true }], recipesById, pantry: { oeuf: 'have' }, personnes: 2,
+    extras: { e1: { name: 'Piles AA', rayon: 'Quotidien' } }, quotidien: { cafe: true }, quotidienItems: [{ id: 'cafe', name: 'Café', q: 'café moulu' }],
+    habituels: { h1: true }, habituelItems: [{ id: 'h1', nom: 'Yaourts Délisse — Nature - 12x125g', rayon: 'Crèmerie & œufs' }],
+    recherche: { creme: { q: 'crème fraîche épaisse', exclure: ['légère'] } },
+  });
+  assert.deepEqual(items, [
+    { lineKey: 'creme|ml', name: 'Crème', qty: 400, unit: 'ml', q: 'crème fraîche épaisse', exclure: ['légère'] },
+    { lineKey: 'q:cafe', name: 'Café', qty: 1, unit: '', q: 'café moulu' },
+    { lineKey: 'h:h1', name: 'Yaourts Délisse — Nature - 12x125g', qty: 1, unit: '', q: 'Yaourts Délisse', exact: 'Yaourts Délisse — Nature - 12x125g' },
+    { lineKey: 'x:e1', name: 'Piles AA', qty: 1, unit: '', q: 'Piles AA' },
+  ]);
+});
