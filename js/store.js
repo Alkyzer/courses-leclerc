@@ -12,6 +12,8 @@ export const decodeKey = (k) => decodeURIComponent(k);
 const decodeObj = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [decodeKey(k), v]));
 const MAX_HISTORY = 4;
 
+export const clampPersonnes = (n) => { const x = Number(n); return Number.isFinite(x) ? Math.min(8, Math.max(1, Math.round(x))) : 2; };
+
 export function normalize(raw) {
   raw = raw || {};
   const dinners = Object.entries(raw.week?.dinners || {})
@@ -26,6 +28,7 @@ export function normalize(raw) {
     quotidien: { ...(raw.quotidien || {}) },
     favorites: { ...(raw.favorites || {}) },
     history: { ...(raw.history || {}) },
+    personnes: clampPersonnes(raw.settings?.personnes ?? 2),
   };
 }
 
@@ -70,6 +73,7 @@ export function createStore(backend, rawCode, { storage = globalThis.localStorag
     toggleMidi(slot) { backend.set(p('week', 'dinners', slot, 'midi'), !raw.week?.dinners?.[slot]?.midi); },
     removeDinner(slot) { backend.remove(p('week', 'dinners', slot)); },
 
+    setPersonnes(n) { backend.set(p('settings', 'personnes'), clampPersonnes(n)); },
     setPantry(key, value) { backend.set(p('pantry', encodeKey(key)), value); },
     toggleChecked(lineKey) { const k = encodeKey(lineKey); toggle(p('checked', k), raw.checked?.[k]); },
     toggleQuotidien(id) { toggle(p('quotidien', encodeKey(id)), raw.quotidien?.[encodeKey(id)]); },

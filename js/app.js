@@ -1,6 +1,6 @@
-import { buildShoppingList, scaleIngredients, formatQty, proposeWeek, swapDinner, recentFromHistory, RAYON_QUOTIDIEN } from './core.js';
+import { buildShoppingList, scaleIngredients, formatQty, fillStep, proposeWeek, swapDinner, recentFromHistory, RAYON_QUOTIDIEN } from './core.js';
 import { RECETTES } from './data/recettes.js';
-import { RAYONS, BASES, QUOTIDIEN } from './data/courant.js';
+import { RAYONS, BASES, QUOTIDIEN, PACKS } from './data/courant.js';
 import { createStore, validateCode } from './store.js';
 import { createMemoryBackend, createOfflineBackend } from './memory-backend.js';
 import { FIREBASE_CONFIG } from './config.js';
@@ -120,6 +120,11 @@ function renderSemaine() {
     el('p', { class: 'sub', text: dinners.length
       ? `${dinners.length} dîner${dinners.length > 1 ? 's' : ''}${midis ? ` · ${midis} midi${midis > 1 ? 's' : ''} Tupperware` : ''}`
       : 'Aucun dîner prévu pour l\'instant.' }),
+    el('div', { class: 'personnes' },
+      el('span', { text: 'Pour' }),
+      el('button', { class: 'icon-btn', 'aria-label': 'Une personne de moins', text: '−', disabled: state.personnes <= 1, onclick: () => store.setPersonnes(state.personnes - 1) }),
+      el('strong', { text: `${state.personnes} personne${state.personnes > 1 ? 's' : ''}` }),
+      el('button', { class: 'icon-btn', 'aria-label': 'Une personne de plus', text: '+', disabled: state.personnes >= 8, onclick: () => store.setPersonnes(state.personnes + 1) })),
     el('button', { class: 'btn', text: '✨ Proposer ma semaine', onclick: () => {
       if (dinners.length) { ui.confirm = 'propose'; render(); } else doPropose();
     } }),
@@ -135,24 +140,25 @@ function renderSemaine() {
     const card = el('div', { class: 'card' },
       el('div', { class: 'dinner-head' },
         el('button', { class: 'dinner-title', 'aria-expanded': String(!!open), onclick: () => { ui.open[d.slot] = !open; render(); } },
-          el('strong', { text: r.nom }), el('small', { text: `${r.minutes} min · ${open ? 'masquer' : 'voir la recette'}` })),
+          el('strong', { text: r.nom }), el('small', { text: `${tempsTexte(r)} · ${open ? 'masquer' : 'voir la recette'}` })),
         el('button', { class: 'icon-btn', 'aria-label': 'Remplacer', text: '↻', onclick: () => {
           store.setDinner(d.slot, swapDinner({ recipes: RECETTES, currentIds, index: idx, favorites: favSet(), recentIds: recentSet() }));
         } }),
         el('button', { class: 'icon-btn', 'aria-label': 'Retirer', text: '✕', onclick: () => store.removeDinner(d.slot) })),
       el('button', { class: `midi${d.midi ? ' on' : ''}`, onclick: () => store.toggleMidi(d.slot),
-        text: d.midi ? '🥡 + midi : 4 portions' : '🥡 + midi' }),
+        text: d.midi ? `🥡 + midi : ${state.personnes * 2} portions` : '🥡 + midi' }),
     );
     if (open) {
-      const portions = d.midi ? 4 : 2;
+      const portions = d.midi ? state.personnes * 2 : state.personnes;
       card.append(el('div', { class: 'details' },
         el('strong', { text: `Pour ${portions} portions` }),
         el('ul', {}, scaleIngredients(r, portions).map((i) => {
           const q = formatQty(i.qty, i.unit);
           return el('li', { text: q ? `${i.name} — ${q}` : i.name });
         })),
+        el('p', { class: 'temps', text: `⏱ Préparation ${r.prep} min · Cuisson ${r.cuisson} min${r.four ? ` · 🔥 Four ${r.four}` : ''}` }),
         el('strong', { text: 'Étapes' }),
-        el('ol', {}, r.etapes.map((e) => el('li', { text: e }))),
+        el('ol', {}, r.etapes.map((e) => el('li', { text: fillStep(e, r, portions) }))),
         el('button', { class: `midi${state.favorites[r.id] ? ' on' : ''}`, onclick: () => store.toggleFavorite(r.id),
           text: state.favorites[r.id] ? '★ Favori' : '☆ Ajouter aux favoris' })));
     }
@@ -178,6 +184,10 @@ function renderSemaine() {
         location.reload();
       }));
   }
+}
+
+function tempsTexte(r) {
+  return r.cuisson ? `${r.prep} min prépa · ${r.cuisson} min cuisson` : `${r.prep} min, sans cuisson`;
 }
 
 function doPropose() {
@@ -235,7 +245,7 @@ function currentList() {
   const byId = baseRecipe ? { ...recipesById, __bases: baseRecipe } : recipesById;
   if (baseRecipe) dinners.push({ recipeId: '__bases', midi: false });
   return buildShoppingList({ dinners, recipesById: byId, pantry: state.pantry, extras: state.extras,
-    quotidien: state.quotidien, quotidienItems: QUOTIDIEN, rayons: RAYONS });
+    quotidien: state.quotidien, quotidienItems: QUOTIDIEN, rayons: RAYONS, personnes: state.personnes, packs: PACKS });
 }
 
 function renderListe() {
@@ -311,7 +321,7 @@ function renderSheet() {
         store.addDinner(r.id);
         ui.sheet = null;
         render();
-      } }, el('strong', { text: r.nom }), el('small', { text: inWeek.has(r.id) ? 'Déjà dans la semaine' : `${r.minutes} min · ${r.ingredients.length} ingrédients` })),
+      } }, el('strong', { text: r.nom }), el('small', { text: inWeek.has(r.id) ? 'Déjà dans la semaine' : `${tempsTexte(r)} · ${r.ingredients.length} ingrédients` })),
       el('button', { class: `star${fav.has(r.id) ? ' on' : ''}`, 'aria-label': 'Favori', text: fav.has(r.id) ? '★' : '☆', onclick: () => store.toggleFavorite(r.id) })))
       : [el('p', { class: 'empty', text: 'Aucune recette ne correspond.' })]),
   );

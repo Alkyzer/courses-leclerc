@@ -69,3 +69,32 @@ test('formatQty arrondit lisiblement', () => {
   assert.equal(formatQty(2, 'paquet'), '2 paquets');
   assert.equal(formatQty(1, ''), '');
 });
+
+import { fillStep, packHint } from '../js/core.js';
+
+test('personnes : 3 personnes → quantités × 1,5 ; + midi double encore', () => {
+  const recipesById = { a: R('a', [ing('riz', 150, 'g', 'Épicerie salée')]) };
+  assert.equal(allLines(list({ dinners: [{ recipeId: 'a', midi: false }], recipesById, personnes: 3 }))[0].label, 'Riz — 250 g');
+  assert.equal(allLines(list({ dinners: [{ recipeId: 'a', midi: true }], recipesById, personnes: 3 }))[0].label, 'Riz — 450 g');
+});
+
+test('fillStep remplace les repères par la quantité adaptée', () => {
+  const r = R('a', [ing('creme', 200, 'ml', 'Crèmerie & œufs', 'Crème'), ing('oeuf', 2, 'pièce', 'Crèmerie & œufs', 'Œufs')]);
+  assert.equal(fillStep('Ajouter {creme} de crème et {oeuf} œufs.', r, 4), 'Ajouter 400 ml de crème et 4 œufs.');
+  assert.equal(fillStep('Sans repère.', r, 2), 'Sans repère.');
+});
+
+test('packHint donne le format magasin', () => {
+  const packs = { riz: { size: 500, unit: 'g', one: 'paquet de 500 g', many: 'paquets de 500 g' } };
+  assert.equal(packHint('riz', 300, 'g', packs), '1 paquet de 500 g');
+  assert.equal(packHint('riz', 800, 'g', packs), '2 paquets de 500 g');
+  assert.equal(packHint('riz', 2, 'pièce', packs), '');
+  assert.equal(packHint('pates', 300, 'g', packs), '');
+});
+
+test('la liste affiche le format magasin quand il est connu', () => {
+  const recipesById = { a: R('a', [ing('riz', 150, 'g', 'Épicerie salée')]) };
+  const packs = { riz: { size: 500, unit: 'g', one: 'paquet de 500 g', many: 'paquets de 500 g' } };
+  const l = list({ dinners: [{ recipeId: 'a', midi: true }], recipesById, packs });
+  assert.equal(allLines(l)[0].label, 'Riz — 300 g → 1 paquet de 500 g');
+});

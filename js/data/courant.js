@@ -99,3 +99,37 @@ export const QUOTIDIEN = [
   ['gel_douche', 'Gel douche'], ['shampoing', 'Shampoing'], ['dentifrice', 'Dentifrice'],
   ['boites_conserv', 'Boîtes Tupperware / film'],
 ].map(([id, name]) => ({ id, name }));
+
+// Formats courants en magasin (indicatifs, pour passer de « 300 g » à « 1 paquet de 500 g »).
+const pk = (size, unit, one, many) => ({ size, unit, one, many });
+export const PACKS = {
+  pates: pk(500, 'g', 'paquet de 500 g', 'paquets de 500 g'),
+  spaghetti: pk(500, 'g', 'paquet de 500 g', 'paquets de 500 g'),
+  riz: pk(500, 'g', 'paquet de 500 g', 'paquets de 500 g'),
+  semoule: pk(500, 'g', 'paquet de 500 g', 'paquets de 500 g'),
+  nouilles: pk(250, 'g', 'paquet de 250 g', 'paquets de 250 g'),
+  pdt: pk(1500, 'g', 'filet de 1,5 kg', 'filets de 1,5 kg'),
+  carotte: pk(6, 'pièce', 'sachet de 1 kg (~6)', 'sachets de 1 kg'),
+  oignon: pk(5, 'pièce', 'filet de 1 kg (~5)', 'filets de 1 kg'),
+  tomate: pk(6, 'pièce', 'barquette (~6)', 'barquettes'),
+  champignon: pk(250, 'g', 'barquette de 250 g', 'barquettes de 250 g'),
+  poulet: pk(400, 'g', 'barquette de ~400 g', 'barquettes de ~400 g'),
+  boeuf_hache: pk(500, 'g', 'barquette de 500 g', 'barquettes de 500 g'),
+  steak_hache: pk(4, 'pièce', 'boîte de 4', 'boîtes de 4'),
+  saucisse: pk(6, 'pièce', 'paquet de 6', 'paquets de 6'),
+  saumon: pk(2, 'pièce', 'barquette de 2', 'barquettes de 2'),
+  cabillaud: pk(2, 'pièce', 'barquette de 2', 'barquettes de 2'),
+  jambon: pk(4, 'pièce', 'paquet de 4 tranches', 'paquets de 4 tranches'),
+  oeuf: pk(6, 'pièce', 'boîte de 6', 'boîtes de 6'),
+  creme: pk(200, 'ml', 'pot de 20 cl', 'pots de 20 cl'),
+  lait: pk(1000, 'ml', 'bouteille de 1 L', 'bouteilles de 1 L'),
+  beurre: pk(250, 'g', 'plaquette de 250 g', 'plaquettes de 250 g'),
+  gruyere: pk(200, 'g', 'sachet de 200 g', 'sachets de 200 g'),
+  parmesan: pk(100, 'g', 'sachet de 100 g', 'sachets de 100 g'),
+  feta: pk(200, 'g', 'bloc de 200 g', 'blocs de 200 g'),
+  raclette: pk(200, 'g', 'barquette de 200 g', 'barquettes de 200 g'),
+  chorizo: pk(100, 'g', 'barquette de 100 g', 'barquettes de 100 g'),
+  epinards: pk(600, 'g', 'sachet de 600 g', 'sachets de 600 g'),
+  petits_pois: pk(1000, 'g', 'sachet de 1 kg', 'sachets de 1 kg'),
+  pain_mie: pk(16, 'pièce', 'paquet (~16 tranches)', 'paquets'),
+};

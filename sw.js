@@ -1,6 +1,6 @@
 // Garde une copie de l'appli pour l'ouvrir sans réseau (au Drive, en magasin…).
 // Réseau d'abord (pour recevoir les mises à jour), copie locale si pas de réseau.
-const CACHE = 'courses-v2';
+const CACHE = 'courses-v3';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'js/app.js', 'js/core.js', 'js/store.js', 'js/memory-backend.js', 'js/firebase-backend.js', 'js/config.js',

@@ -29,12 +29,12 @@ export function formatQty(qty, unit) {
  * Liste de courses groupée par rayon.
  * @returns {Array<{rayon:string, lines:Array<{lineKey:string,label:string}>}>}
  */
-export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = {}, quotidien = {}, quotidienItems = [], rayons = [] }) {
+export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = {}, quotidien = {}, quotidienItems = [], rayons = [], personnes = PORTIONS_BASE, packs = {} }) {
   const merged = new Map();
   for (const d of dinners) {
     const recipe = recipesById[d.recipeId];
     if (!recipe) continue;
-    for (const i of scaleIngredients(recipe, d.midi ? PORTIONS_BASE * 2 : PORTIONS_BASE)) {
+    for (const i of scaleIngredients(recipe, d.midi ? personnes * 2 : personnes)) {
       if (pantry[i.key] === 'have') continue;
       const lineKey = `${i.key}|${i.unit}`;
       const cur = merged.get(lineKey);
@@ -50,7 +50,8 @@ export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = 
   };
   for (const i of merged.values()) {
     const q = formatQty(i.qty, i.unit);
-    add(i.rayon, { lineKey: i.lineKey, label: q ? `${i.name} — ${q}` : i.name });
+    const pack = packHint(i.key, i.qty, i.unit, packs);
+    add(i.rayon, { lineKey: i.lineKey, label: (q ? `${i.name} — ${q}` : i.name) + (pack ? ` → ${pack}` : '') });
   }
   for (const item of quotidienItems) {
     if (quotidien[item.id]) add(RAYON_QUOTIDIEN, { lineKey: `q:${item.id}`, label: item.name });
@@ -67,6 +68,20 @@ export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = 
   return [...groups.entries()]
     .sort((a, b) => order(a[0]) - order(b[0]))
     .map(([rayon, lines]) => ({ rayon, lines: lines.sort((a, b) => a.label.localeCompare(b.label, 'fr')) }));
+}
+
+/** Remplace les repères {cle} d'une étape par la quantité pour `portions` personnes. */
+export function fillStep(text, recipe, portions) {
+  const byKey = Object.fromEntries(scaleIngredients(recipe, portions).map((i) => [i.key, i]));
+  return text.replace(/\{(\w+)\}/g, (m, k) => (byKey[k] ? formatQty(byKey[k].qty, byKey[k].unit) || m : m));
+}
+
+/** Format magasin : « 1 paquet de 500 g ». Vide si le format est inconnu ou l'unité différente. */
+export function packHint(key, qty, unit, packs = {}) {
+  const p = packs[key];
+  if (!p || p.unit !== unit) return '';
+  const n = Math.max(1, Math.ceil(qty / p.size - 1e-9));
+  return `${n} ${n > 1 ? p.many : p.one}`;
 }
 
 // ---- Proposition de semaine ----

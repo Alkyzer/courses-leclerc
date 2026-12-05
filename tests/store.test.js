@@ -127,3 +127,15 @@ test('une écriture refusée par la base est signalée', async () => {
   await tick();
   assert.ok(err, 'onError appelé');
 });
+
+test('personnes : 2 par défaut, réglable de 1 à 8', async () => {
+  const s = createStore(createMemoryBackend(), 'maison-42', { storage: memStorage() });
+  const st = latest(s);
+  assert.equal(st().personnes, 2);
+  s.setPersonnes(4); await tick();
+  assert.equal(st().personnes, 4);
+  s.setPersonnes(12); await tick();
+  assert.equal(st().personnes, 8);
+  s.setPersonnes(0); await tick();
+  assert.equal(st().personnes, 1);
+});

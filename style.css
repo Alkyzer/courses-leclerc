@@ -101,3 +101,8 @@ nav#tabs .badge { position: relative; }
 .star.on { color: #e8a92e; }
 .recipe-row + .recipe-row { margin-top: 8px; }
 .banner.erreur { background: #b3402a; }
+.personnes { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 17px; }
+.personnes strong { min-width: 110px; text-align: center; }
+.personnes .icon-btn { font-size: 22px; }
+.personnes .icon-btn:disabled { opacity: .35; }
+.temps { color: var(--gris); margin: 6px 0 10px; }
