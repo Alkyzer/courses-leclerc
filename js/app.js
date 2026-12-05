@@ -151,12 +151,12 @@ function renderSemaine() {
     if (open) {
       const portions = d.midi ? state.personnes * 2 : state.personnes;
       card.append(el('div', { class: 'details' },
-        el('strong', { text: `Pour ${portions} portions` }),
+        el('strong', { text: `Pour ${portions} portion${portions > 1 ? 's' : ''}` }),
         el('ul', {}, scaleIngredients(r, portions).map((i) => {
           const q = formatQty(i.qty, i.unit);
           return el('li', { text: q ? `${i.name} — ${q}` : i.name });
         })),
-        el('p', { class: 'temps', text: `⏱ Préparation ${r.prep} min · Cuisson ${r.cuisson} min${r.four ? ` · 🔥 Four ${r.four}` : ''}` }),
+        el('p', { class: 'temps', text: `⏱ Préparation ${r.prep} min${r.cuisson ? ` · Cuisson ${r.cuisson} min` : ' · sans cuisson'}${r.four ? ` · 🔥 Four ${r.four}` : ''}` }),
         el('strong', { text: 'Étapes' }),
         el('ol', {}, r.etapes.map((e) => el('li', { text: fillStep(e, r, portions) }))),
         el('button', { class: `midi${state.favorites[r.id] ? ' on' : ''}`, onclick: () => store.toggleFavorite(r.id),

@@ -51,10 +51,11 @@ test('repères des étapes : chaque {cle} est un ingrédient de la recette avec 
   for (const r of RECETTES) {
     const keys = new Map(r.ingredients.map((i) => [i.key, i.unit]));
     let n = 0;
-    for (const e of r.etapes) for (const [, k] of e.matchAll(/\{(\w+)\}/g)) {
+    for (const e of r.etapes) for (const [, k, forms] of e.matchAll(/\{(\w+)(?::([^}]*))?\}/g)) {
       n++;
       assert.ok(keys.has(k), `${r.id}: {${k}} inconnu`);
       assert.ok(keys.get(k) !== '', `${r.id}: {${k}} sans unité`);
+      if (keys.get(k) === 'pièce') assert.ok(forms && forms.includes('|'), `${r.id}: {${k}} doit donner singulier|pluriel`);
     }
     assert.ok(n >= 2, `${r.id}: au moins 2 quantités dans les étapes`);
     if (r.four) assert.match(r.four, /^\d{3} °C$/, r.id);

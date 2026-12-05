@@ -36,6 +36,8 @@ export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = 
     if (!recipe) continue;
     for (const i of scaleIngredients(recipe, d.midi ? personnes * 2 : personnes)) {
       if (pantry[i.key] === 'have') continue;
+      // Unités comptées : arrondi par recette, comme dans le détail de chaque recette.
+      if (i.unit in COUNT_UNITS) i.qty = Math.max(1, Math.ceil(i.qty - 1e-9));
       const lineKey = `${i.key}|${i.unit}`;
       const cur = merged.get(lineKey);
       if (cur) cur.qty += i.qty;
@@ -70,10 +72,30 @@ export function buildShoppingList({ dinners, recipesById, pantry = {}, extras = 
     .map(([rayon, lines]) => ({ rayon, lines: lines.sort((a, b) => a.label.localeCompare(b.label, 'fr')) }));
 }
 
-/** Remplace les repères {cle} d'une étape par la quantité pour `portions` personnes. */
+/**
+ * Remplace les repères d'une étape pour `portions` personnes :
+ * {cle} → quantité (« 200 ml »), {cle:œuf|œufs} → « 2 œufs », {~75 cl} → quantité du texte adaptée.
+ */
 export function fillStep(text, recipe, portions) {
   const byKey = Object.fromEntries(scaleIngredients(recipe, portions).map((i) => [i.key, i]));
-  return text.replace(/\{(\w+)\}/g, (m, k) => (byKey[k] ? formatQty(byKey[k].qty, byKey[k].unit) || m : m));
+  const f = portions / PORTIONS_BASE;
+  return text.replace(/\{(~[^}]+|\w+(?::[^}]*)?)\}/g, (m, body) => {
+    if (body.startsWith('~')) {
+      const [, num, rest] = body.match(/^~\s*([\d.,]+)\s*(.*)$/) || [];
+      if (!num) return m;
+      const n = Math.round(parseFloat(num.replace(',', '.')) * f * 2) / 2;
+      return `${String(n).replace('.', ',')}${rest ? ` ${rest}` : ''}`;
+    }
+    const [key, forms] = body.split(':');
+    const i = byKey[key];
+    if (!i) return m;
+    if (forms && forms.includes('|')) {
+      const [one, many] = forms.split('|');
+      const n = Math.max(1, Math.ceil(i.qty - 1e-9));
+      return `${n} ${n > 1 ? many : one}`;
+    }
+    return formatQty(i.qty, i.unit) || m;
+  });
 }
 
 /** Format magasin : « 1 paquet de 500 g ». Vide si le format est inconnu ou l'unité différente. */

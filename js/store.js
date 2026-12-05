@@ -12,7 +12,7 @@ export const decodeKey = (k) => decodeURIComponent(k);
 const decodeObj = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [decodeKey(k), v]));
 const MAX_HISTORY = 4;
 
-export const clampPersonnes = (n) => { const x = Number(n); return Number.isFinite(x) ? Math.min(8, Math.max(1, Math.round(x))) : 2; };
+export const clampPersonnes = (n) => { const x = typeof n === 'number' ? n : NaN; return Number.isFinite(x) ? Math.min(8, Math.max(1, Math.round(x))) : 2; };
 
 export function normalize(raw) {
   raw = raw || {};

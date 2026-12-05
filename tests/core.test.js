@@ -98,3 +98,22 @@ test('la liste affiche le format magasin quand il est connu', () => {
   const l = list({ dinners: [{ recipeId: 'a', midi: true }], recipesById, packs });
   assert.equal(allLines(l)[0].label, 'Riz — 300 g → 1 paquet de 500 g');
 });
+
+test('unités comptées : la liste arrondit recette par recette (jamais moins que les recettes)', () => {
+  const recipesById = { a: R('a', [ing('oeuf', 3, 'pièce', 'Crèmerie & œufs', 'Œufs')]), b: R('b', [ing('oeuf', 5, 'pièce', 'Crèmerie & œufs', 'Œufs')]) };
+  const l = list({ dinners: [{ recipeId: 'a', midi: false }, { recipeId: 'b', midi: false }], recipesById, personnes: 1 });
+  assert.equal(allLines(l)[0].label, 'Œufs — 5');
+});
+
+test('fillStep accorde le nom avec le nombre', () => {
+  const r = R('a', [ing('oeuf', 2, 'pièce', 'Crèmerie & œufs', 'Œufs'), ing('oignon', 1, 'pièce')]);
+  assert.equal(fillStep('Battre {oeuf:œuf|œufs} et {oignon:oignon|oignons}.', r, 1), 'Battre 1 œuf et 1 oignon.');
+  assert.equal(fillStep('Battre {oeuf:œuf|œufs} et {oignon:oignon|oignons}.', r, 4), 'Battre 4 œufs et 2 oignons.');
+});
+
+test('fillStep adapte les quantités écrites dans le texte ({~…})', () => {
+  const r = R('a', [ing('riz', 150, 'g', 'Épicerie salée')]);
+  assert.equal(fillStep('Verser {~75 cl} d\'eau et {~2 c. à café} de curry.', r, 4), 'Verser 150 cl d\'eau et 4 c. à café de curry.');
+  assert.equal(fillStep('{~2 c. à café}', r, 3), '3 c. à café');
+  assert.equal(fillStep('{~1 L}', r, 3), '1,5 L');
+});
