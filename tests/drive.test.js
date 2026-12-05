@@ -96,3 +96,9 @@ test('normalizeProduct garde la quantité déjà au panier (le site attend la no
   const p = normalizeProduct({ iIdProduit: 5, sLibelleLigne1: 'A', sLibelleLigne2: '', nrPVUnitaireTTC: 1, eDisponibilite: 0, iQteDisponible: 3, iQuantitePanier: 2 });
   assert.equal(p.enPanier, 2);
 });
+
+test('isLeclercBrand : mot entier seulement', () => {
+  assert.ok(!isLeclercBrand('Cahier Clairefontaine', ['Clair']));
+  assert.ok(isLeclercBrand('Lingettes nettoyantes Clair', ['Clair']));
+  assert.ok(isLeclercBrand("Pain de mie Epi d'Or", ["Epi d'Or"]));
+});

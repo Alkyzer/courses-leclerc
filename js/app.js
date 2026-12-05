@@ -262,7 +262,10 @@ function renderListe() {
   const groups = currentList();
   const lines = groups.flatMap((g) => g.lines);
   const done = lines.filter((l) => state.checked[l.lineKey]).length;
-  const prix = lines.map((l) => state.drivePrix[l.lineKey]).filter(Boolean);
+  // Un prix n'est affiché que s'il correspond encore à la quantité voulue (personnes, dîners…).
+  const wanted = Object.fromEntries(buildDriveItems({ ...listInputs() }).map((i) => [i.lineKey, i.qty]));
+  const prixDe = (k) => { const p = state.drivePrix[k]; return p && (p.qty == null || Math.abs(p.qty - (wanted[k] ?? -1)) < 1e-6) ? p : null; };
+  const prix = lines.map((l) => prixDe(l.lineKey)).filter(Boolean);
   const total = prix.reduce((t, p) => t + (Number(p.total) || 0), 0);
   s.replaceChildren(
     el('h1', { text: 'Liste' }),
@@ -277,8 +280,8 @@ function renderListe() {
       const isDone = !!state.checked[l.lineKey];
       const line = el('button', { class: `line${isDone ? ' done' : ''}`, onclick: () => store.toggleChecked(l.lineKey) },
         el('span', { class: 'box', text: isDone ? '✓' : '' }),
-        el('span', { class: 'label' }, l.label, state.drivePrix[l.lineKey]
-          ? el('small', { class: 'drive', text: `${state.drivePrix[l.lineKey].produit || ''} · ${state.drivePrix[l.lineKey].units > 1 ? `${state.drivePrix[l.lineKey].units} × ` : ''}${euros(Number(state.drivePrix[l.lineKey].prix) || 0)}` })
+        el('span', { class: 'label' }, l.label, prixDe(l.lineKey)
+          ? el('small', { class: 'drive', text: `${prixDe(l.lineKey).produit || ''} · ${prixDe(l.lineKey).units > 1 ? `${prixDe(l.lineKey).units} × ` : ''}${euros(Number(prixDe(l.lineKey).prix) || 0)}` })
           : null));
       if (l.lineKey.startsWith('h:')) {
         return el('div', { class: 'line-wrap' }, line,

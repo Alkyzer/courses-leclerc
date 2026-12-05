@@ -62,8 +62,9 @@ export function parseFormat(detail) {
 }
 
 export function isLeclercBrand(nom, brands) {
-  const n = ` ${simplify(nom)} `;
-  return brands.some((b) => n.includes(` ${simplify(b)} `) || n.endsWith(` ${simplify(b)}`) || n.includes(` ${simplify(b)}`));
+  const words = (x) => ` ${simplify(x).replace(/[^a-z0-9+']+/g, ' ').trim()} `;
+  const n = words(nom);
+  return brands.some((b) => n.includes(words(b)));
 }
 
 /** Nombre d'unités du produit à mettre au panier pour couvrir la quantité voulue. */

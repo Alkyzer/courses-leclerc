@@ -167,7 +167,8 @@
     const checked = Object.fromEntries(Object.entries(house.checked || {}).map(([k, v]) => [decodeKey(k), v]));
     const choix = Object.fromEntries(Object.entries(house.drive?.choix || {}).map(([k, v]) => [decodeKey(k), v]));
     ctx = { code, store, choix };
-    rows = liste.map((item) => ({ item, products: null, pick: null, skip: !!checked[item.lineKey], open: false, status: '' }));
+    cartQty.clear(); // repartir des quantités réelles du panier (enPanier) à chaque ouverture
+    rows = liste.map((item) => ({ item, products: null, pick: null, skip: !!checked[item.lineKey], dejaCoche: !!checked[item.lineKey], open: false, status: '' }));
 
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
@@ -184,8 +185,9 @@
   async function savePrices() {
     const patch = {};
     for (const r of rows) {
-      patch[`drive/prix/${encodeKey(r.item.lineKey)}`] = r.pick && !r.skip
-        ? { produit: r.pick.product.nom, prix: r.pick.product.prix, units: r.pick.units, total: r.pick.total, id: r.pick.product.id }
+      // Une ligne déjà cochée (déjà dans le panier) garde son prix dans le total de l'appli.
+      patch[`drive/prix/${encodeKey(r.item.lineKey)}`] = r.pick && (!r.skip || r.dejaCoche)
+        ? { produit: r.pick.product.nom, prix: r.pick.product.prix, units: r.pick.units, total: r.pick.total, id: r.pick.product.id, qty: r.item.qty }
         : null;
     }
     try { await patchHousehold(ctx.code, patch); } catch { /* l'affichage dans l'appli attendra */ }
@@ -222,9 +224,9 @@
           r.status && p ? el('div', { class: r.status.startsWith('✓') ? 'clc-ok' : 'clc-warn', text: r.status }) : null,
           el('div', { class: 'clc-acts' },
             el('button', { text: r.open ? 'Fermer' : 'Changer', onclick: () => { r.open = !r.open; render(); } }),
-            el('button', { text: r.skip ? 'Inclure' : (r.status.startsWith('✓') ? 'Déjà ajouté' : 'Ignorer'), onclick: () => { r.skip = !r.skip; savePrices(); render(); } }),
-            p ? el('button', { text: '−', title: 'Une unité de moins', onclick: () => { r.pick.units = Math.max(1, r.pick.units - 1); r.pick.total = Math.round(r.pick.units * p.prix * 100) / 100; savePrices(); render(); } }) : null,
-            p ? el('button', { text: '+', title: 'Une unité de plus', onclick: () => { r.pick.units += 1; r.pick.total = Math.round(r.pick.units * p.prix * 100) / 100; savePrices(); render(); } }) : null));
+            r.status.startsWith('✓') ? null : el('button', { text: r.skip ? (r.dejaCoche ? 'Ajouter quand même' : 'Inclure') : 'Ignorer', disabled: running, onclick: () => { r.skip = !r.skip; r.dejaCoche = false; savePrices(); render(); } }),
+            p && !running ? el('button', { text: '−', title: 'Une unité de moins', onclick: () => { r.pick.units = Math.max(1, r.pick.units - 1); r.pick.total = Math.round(r.pick.units * p.prix * 100) / 100; savePrices(); render(); } }) : null,
+            p && !running ? el('button', { text: '+', title: 'Une unité de plus', onclick: () => { r.pick.units += 1; r.pick.total = Math.round(r.pick.units * p.prix * 100) / 100; savePrices(); render(); } }) : null));
         if (r.open) {
           const cand = (r.products || []).filter((x) => x.dispo).slice(0, 10);
           row.append(el('div', { class: 'clc-cand' }, cand.length ? cand.map((x) => el('button', { class: isLeclercBrand(x.nom, MARQUES) ? 'leclerc' : '', onclick: () => choose(r, x) },
@@ -235,13 +237,17 @@
 
     foot.replaceChildren(
       el('div', { class: 'clc-total' }, el('span', { text: `${actifs.length} article(s)${manquants ? ` · ${manquants} sans produit` : ''}` }), el('b', { text: euros(total) })),
-      el('button', { class: 'clc-main', text: 'Tout ajouter au panier', disabled: !actifs.some((r) => r.pick && !r.status.startsWith('✓')), onclick: addAll }));
+      el('button', { class: 'clc-main', text: running ? 'Ajout en cours…' : 'Tout ajouter au panier', disabled: running || !actifs.some((r) => r.pick && !r.status.startsWith('✓')), onclick: addAll }));
   }
 
+  let running = false;
   async function addAll() {
+    if (running) return; // un seul remplissage à la fois : un 2e clic ne double rien
+    running = true;
     const todo = rows.filter((r) => !r.skip && r.pick && !r.status.startsWith('✓'));
     const done = {};
     for (const r of todo) {
+      if (r.skip || r.status.startsWith('✓')) continue;
       r.status = 'Ajout…'; render();
       try {
         await addToCart(ctx.store.point, r.pick.product, r.pick.units);
@@ -251,6 +257,8 @@
       render();
       await new Promise((res) => setTimeout(res, 400)); // ménage le site
     }
+    running = false;
+    render();
     if (Object.keys(done).length) patchHousehold(ctx.code, done).catch(() => {});
     const ko = todo.filter((r) => !r.status.startsWith('✓')).length;
     panel?.querySelector('#clc-foot')?.prepend(el('p', { class: ko ? 'clc-warn' : 'clc-ok',

@@ -147,6 +147,7 @@ test('habituels, liste Drive publiée et prix renvoyés par le script', async ()
   const s = createStore(backend, 'maison-42', { storage: memStorage() });
   const st = latest(s);
   s.toggleHabituel('h1');
+  await tick(); // données du serveur reçues
   s.publishDriveList([{ lineKey: 'creme|ml', name: 'Crème', qty: 200, unit: 'ml', q: 'crème' }]);
   backend.set('households/maison-42/drive/prix/creme%7Cml', { prix: 0.85, total: 0.85, units: 1, produit: 'Crème Délisse' });
   await tick();
@@ -161,6 +162,7 @@ test('publishDriveList n\'écrit pas si la liste n\'a pas changé', async () => 
   const orig = backend.set; backend.set = (...a) => { writes++; return orig(...a); };
   const s = createStore(backend, 'maison-42', { storage: memStorage() });
   const items = [{ lineKey: 'a', name: 'A', qty: 1, unit: '', q: 'a' }];
+  await tick();
   s.publishDriveList(items); await tick();
   s.publishDriveList(items); await tick();
   assert.equal(writes, 1);
@@ -177,4 +179,14 @@ test('Nouvelle semaine vide aussi les habituels cochés et les prix du Drive', a
   await tick();
   assert.deepEqual(st().habituels, {});
   assert.deepEqual(st().drivePrix, {});
+});
+
+test('publishDriveList attend les données du serveur (pas de liste vide ou périmée au démarrage)', async () => {
+  const backend = createMemoryBackend({ silent: true });
+  let writes = 0;
+  const orig = backend.set; backend.set = (...a) => { writes++; return orig(...a); };
+  const s = createStore(backend, 'maison-42', { storage: memStorage() });
+  s.publishDriveList([{ lineKey: 'a', name: 'A', qty: 1, unit: '', q: 'a' }]);
+  await tick();
+  assert.equal(writes, 0);
 });

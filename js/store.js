@@ -47,7 +47,9 @@ export function createStore(backend, rawCode, { storage = globalThis.localStorag
 
   const emit = () => { const s = normalize(raw); for (const cb of listeners) cb(s); };
 
+  let synced = false; // vrai dès que le serveur a répondu une fois
   backend.subscribe(root, (value) => {
+    synced = true;
     raw = value || {};
     try { storage?.setItem(cacheKey, JSON.stringify(raw)); } catch { /* stockage plein ou bloqué */ }
     emit();
@@ -83,6 +85,7 @@ export function createStore(backend, rawCode, { storage = globalThis.localStorag
     toggleQuotidien(id) { toggle(p('quotidien', encodeKey(id)), raw.quotidien?.[encodeKey(id)]); },
     toggleHabituel(id) { toggle(p('habituels', encodeKey(id)), raw.habituels?.[encodeKey(id)]); },
     publishDriveList(items) {
+      if (!synced) return; // jamais depuis une copie locale : elle peut être vide ou périmée
       const json = JSON.stringify(items);
       if (json === lastPublished || json === JSON.stringify(normalize(raw).driveListe)) { lastPublished = json; return; }
       lastPublished = json;
