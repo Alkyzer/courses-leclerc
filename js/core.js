@@ -88,6 +88,7 @@ export function buildDriveItems({ dinners, recipesById, pantry = {}, extras = {}
     const r = recherche[i.key];
     const item = { lineKey: i.lineKey, name: i.name, qty: i.qty, unit: i.unit, q: r?.q || i.name };
     if (r?.exclure?.length) item.exclure = r.exclure;
+    if (r?.inclure?.length) item.inclure = r.inclure;
     out.push(item);
   }
   for (const it of quotidienItems) {

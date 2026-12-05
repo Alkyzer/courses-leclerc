@@ -116,11 +116,21 @@
       if (p) return result(p);
     }
     const excl = (item.exclure || []).map(simplify);
-    const cand = avail.filter((p) => { const t = simplify(fullName(p)); return !excl.some((w) => t.includes(w)); });
+    const incl = (item.inclure || []).map(simplify);
+    const cand = avail.filter((p) => {
+      const t = simplify(fullName(p));
+      if (excl.some((w) => t.includes(w)) || !incl.every((w) => t.includes(w))) return false;
+      // Un article compté (citron, oignon…) ne se remplace pas par un liquide (jus).
+      if (item.unit === 'pièce' && parseFormat(p.detail)?.unit === 'ml') return false;
+      return true;
+    });
     if (!cand.length) return null;
-    const pref = cand.filter((p) => isLeclercBrand(p.nom, brands));
-    const pool = pref.length ? pref : cand;
-    return pool.map(result).sort((a, b) => a.total - b.total || a.units - b.units)[0];
+    const byCost = (a, b) => a.total - b.total || a.units - b.units;
+    const best = cand.map(result).sort(byCost)[0];
+    const bestLeclerc = cand.filter((p) => isLeclercBrand(p.nom, brands)).map(result).sort(byCost)[0];
+    // Marques Leclerc d'abord… sauf si une autre marque coûte au moins 30 % de moins pour la quantité voulue.
+    if (bestLeclerc && !(best.total < bestLeclerc.total * 0.7)) return bestLeclerc;
+    return best;
   }
 
 

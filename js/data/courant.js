@@ -144,16 +144,16 @@ export const MARQUES_LECLERC = [
 ];
 
 // Recherche précise sur le Drive pour chaque ingrédient (+ mots à exclure des résultats).
-const R = (q, exclure = []) => ({ q, exclure });
+const R = (q, exclure = [], inclure = []) => (inclure.length ? { q, exclure, inclure } : { q, exclure });
 export const RECHERCHE_DRIVE = {
-  oignon: R('oignons jaunes', ['rouge', 'frits', 'surgel']), ail: R('ail', ['semoule', 'fines herbes', 'saucisson', 'fromage']),
-  tomate: R('tomates rondes', ['cerise', 'sechee', 'concass', 'sauce', 'puree']), courgette: R('courgette', ['surgel', 'grillee']),
+  oignon: R('oignons jaunes', ['rouge', 'frits', 'surgel', 'emince']), ail: R('ail filet', ['semoule', 'fines herbes', 'saucisson', 'fromage', 'croutons', 'gressins', 'chips', 'huile', 'sauce', 'puree', 'pain', 'beurre', 'semoule', 'surgel'], ['ail']),
+  tomate: R('tomates rondes', ['cerise', 'sechee', 'concass', 'sauce', 'puree']), courgette: R('courgette', ['surgel', 'grillee', 'rondelles', 'poelee']),
   poivron: R('poivron', ['surgel', 'lanieres', 'grille']), pdt: R('pommes de terre', ['surgel', 'frites', 'puree', 'chips', 'rissol']),
-  carotte: R('carottes', ['rapees', 'petits pois', 'surgel', 'jus']), salade: R('salade iceberg', ['composee', 'pates', 'riz']),
-  champignon: R('champignons de paris', ['conserve', 'surgel', 'bocal', 'sauce']), citron: R('citron jaune', ['jus', 'tarte', 'the']),
-  avocat: R('avocat', ['sauce', 'guacamole']), poireau: R('poireaux', ['surgel', 'soupe']), concombre: R('concombre', ['sauce', 'tzatziki']),
-  poulet: R('filet de poulet', ['pane', 'nuggets', 'cordon', 'roti', 'tranche', 'dore', 'rillettes']),
-  steak_hache: R('steak haché', ['surgel']), boeuf_hache: R('viande hachée boeuf', ['surgel', 'sauce']),
+  carotte: R('carottes', ['rapees', 'petits pois', 'surgel', 'jus', 'fines', 'rondelles', 'conserve', 'puree']), salade: R('salade iceberg', ['composee', 'pates', 'riz']),
+  champignon: R('champignons blancs de paris', ['conserve', 'surgel', 'bocal', 'sauce', 'emince', 'pieds et morceaux']), citron: R('citron jaune', ['jus', 'tarte', 'the']),
+  avocat: R('avocat', ['sauce', 'guacamole']), poireau: R('poireaux', ['surgel', 'soupe', 'rondelles', 'emince']), concombre: R('concombre', ['sauce', 'tzatziki']),
+  poulet: R('filet de poulet', ['pane', 'nuggets', 'cordon', 'roti', 'tranche', 'dore', 'rillettes', 'emince', 'kebab'], ['poulet']),
+  steak_hache: R('steak haché', ['surgel']), boeuf_hache: R('viande hachée boeuf', ['surgel', 'sauce', 'boulettes', 'porc'], ['hach']),
   saucisse: R('saucisses de toulouse', ['seche', 'cocktail', 'knack']), saumon: R('pavé de saumon', ['fume', 'surgel']),
   cabillaud: R('dos de cabillaud', ['pane', 'surgel']), lardons: R('lardons fumés', ['volaille', 'des']),
   jambon: R('jambon blanc', ['cru', 'fume', 'des', 'volaille']), chorizo: R('chorizo', ['volaille', 'pizza']),
@@ -163,10 +163,10 @@ export const RECHERCHE_DRIVE = {
   gruyere: R('emmental râpé', ['bloc', 'tranche']), mozzarella: R('mozzarella', ['rapee', 'pizza', 'sticks']), parmesan: R('parmesan râpé', []),
   feta: R('feta', ['salade', 'olives']), chevre: R('bûche de chèvre', ['miel', 'tarte']), raclette: R('fromage à raclette', ['fume', 'appareil']),
   pates: R('pâtes penne', ['complet', 'fraiches', 'farcies']), spaghetti: R('spaghetti', ['complet', 'sauce']),
-  riz: R('riz basmati', ['cuisson rapide', 'micro', 'sachet', 'complet']), semoule: R('semoule moyenne', ['dessert', 'au lait']),
+  riz: R('riz basmati', ['cuisson rapide', 'micro', 'sachet', 'complet', 'express']), semoule: R('semoule moyenne', ['dessert', 'au lait']),
   nouilles: R('nouilles chinoises', ['instantanees', 'curry']), tortillas: R('wraps nature', ['mais', 'chips']),
-  huile: R("huile d'olive", ['spray', 'aromatisee']), sel: R('sel fin', ['gros', 'parfume']), poivre: R('poivre noir moulu', ['baies', 'sauce']),
-  farine: R('farine de blé T45', ['complete', 'patisserie']), curry: R('curry en poudre', ['sauce', 'pate']), epices_chili: R('épices chili con carne', []),
+  huile: R("huile d'olive", ['spray', 'aromatisee', 'gressins', 'thon', 'sardines', 'chips'], ['huile', 'olive']), sel: R('sel fin', ['gros', 'parfume']), poivre: R('poivre noir moulu', ['baies', 'sauce']),
+  farine: R('farine de blé T45', ['complete', 'patisserie']), curry: R('curry', ['sauce', 'pate', 'plat', 'poulet', 'riz', 'chips', 'ketchup']), epices_chili: R('chili con carne', ['plat', 'boite', 'riz', 'conserve', 'haricots'], []),
   sauce_soja: R('sauce soja salée', ['sucree']), bouillon: R('bouillon de légumes cubes', ['volaille', 'boeuf']), pesto: R('pesto basilic', ['rosso']),
   lait_coco: R('lait de coco', ['boisson', 'yaourt']), tomate_concassee: R('tomates concassées', ['sauce', 'basilic']),
   sauce_tomate: R('sauce tomate nature', ['bolognaise', 'pizza', 'basilic']), haricots_rouges: R('haricots rouges', ['chili', 'sauce']),

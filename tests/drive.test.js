@@ -71,3 +71,22 @@ test('pickProduct : produit habituel = nom exact', () => {
   const r = pickProduct({ qty: 1, unit: '', exact: 'Crème fraiche bio Bio village — Epaisse - 30% MG  - 50cl' }, ps, { brands: BRANDS });
   assert.equal(r.product.id, 71531);
 });
+
+const P = (id, nom, detail, prix) => ({ id, nom, detail, prix, prixUnite: '', dispo: true });
+
+test('pickProduct : mots obligatoires (inclure)', () => {
+  const ps = [P(1, "Gressins Tokapi", "Huile d'olive romarin - 125g", 1.31), P(2, "Huile d'olive vierge extra Rustica", '1L', 7.5)];
+  assert.equal(pickProduct({ qty: 1, unit: '', inclure: ['huile', 'olive'], exclure: ['gressins'] }, ps, { brands: ['Rustica', 'Tokapi'] }).product.id, 2);
+});
+
+test('pickProduct : un article compté ne prend pas un produit liquide (citron ≠ jus de citron)', () => {
+  const ps = [P(1, 'Citron jaune Rustica', '200ml', 0.84), P(2, 'Citrons jaunes', 'Filet 500g', 1.99)];
+  assert.equal(pickProduct({ qty: 1, unit: 'pièce' }, ps, { brands: ['Rustica'] }).product.id, 2);
+});
+
+test('pickProduct : une autre marque passe devant si elle coûte au moins 30 % de moins', () => {
+  const ps = [P(1, 'Filets de poulet Eco+', 'Blanc - 1kg', 9.49), P(2, 'Filets poulet blanc Volandrie', '300g', 3.79)];
+  assert.equal(pickProduct({ qty: 300, unit: 'g' }, ps, { brands: ['Eco+'] }).product.id, 2);
+  const ps2 = [P(1, 'Crème Délisse', '20cl', 0.85), P(2, 'Crème Elle&Vire', '20cl', 0.7)];
+  assert.equal(pickProduct({ qty: 200, unit: 'ml' }, ps2, { brands: ['Délisse'] }).product.id, 1);
+});
