@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "households": {
+      "$code": {
+        ".read": "$code.length >= 6",
+        ".write": "$code.length >= 6"
+      }
+    }
+  }
+}
