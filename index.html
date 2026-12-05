@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Repas & Courses</title>
+  <meta name="theme-color" content="#1f6f50">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Courses">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="offline" class="banner" hidden>Hors ligne — les changements seront envoyés au retour du réseau</div>
+  <main id="app">
+    <section id="setup" class="screen" hidden></section>
+    <section id="semaine" class="screen" hidden></section>
+    <section id="placards" class="screen" hidden></section>
+    <section id="liste" class="screen" hidden></section>
+  </main>
+  <div id="sheet" class="sheet" hidden></div>
+  <nav id="tabs" hidden>
+    <button data-tab="semaine"><span>🍽️</span>Semaine</button>
+    <button data-tab="placards"><span>🗄️</span>Placards</button>
+    <button data-tab="liste"><span>🛒</span>Liste</button>
+  </nav>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
