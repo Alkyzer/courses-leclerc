@@ -92,7 +92,10 @@ export function buildDriveItems({ dinners, recipesById, pantry = {}, extras = {}
     out.push(item);
   }
   for (const it of quotidienItems) {
-    if (quotidien[it.id]) out.push({ lineKey: `q:${it.id}`, name: it.name, qty: 1, unit: '', q: it.q || it.name });
+    if (!quotidien[it.id]) continue;
+    const item = { lineKey: `q:${it.id}`, name: it.name, qty: 1, unit: '', q: it.q || it.name };
+    if (it.exclure?.length) item.exclure = it.exclure;
+    out.push(item);
   }
   for (const h of habituelItems) {
     if (habituels[h.id]) out.push({ lineKey: `h:${h.id}`, name: h.nom, qty: 1, unit: '', q: habituelSearch(h.nom), exact: h.nom });

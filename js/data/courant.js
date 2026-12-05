@@ -90,15 +90,20 @@ export const BASES = ['huile', 'sel', 'poivre', 'pates', 'riz', 'beurre', 'lait'
 
 // Articles du quotidien, prêts à cocher.
 export const QUOTIDIEN = [
-  ['cafe', 'Café'], ['the', 'Thé'], ['lait_q', 'Lait (petit-déj)'], ['cereales', 'Céréales'],
-  ['pain', 'Pain / baguette'], ['pain_mie_q', 'Pain de mie'], ['confiture', 'Confiture'],
-  ['yaourts', 'Yaourts'], ['fromage', 'Fromage'], ['fruits', 'Fruits'], ['biscuits', 'Biscuits'],
-  ['jus', 'Jus de fruits'], ['eau', 'Eau'], ['papier_toilette', 'Papier toilette'],
-  ['essuie_tout', 'Essuie-tout'], ['mouchoirs', 'Mouchoirs'], ['lessive', 'Lessive'],
-  ['vaisselle', 'Liquide vaisselle'], ['eponges', 'Éponges'], ['sacs_poubelle', 'Sacs poubelle'],
-  ['gel_douche', 'Gel douche'], ['shampoing', 'Shampoing'], ['dentifrice', 'Dentifrice'],
-  ['boites_conserv', 'Boîtes Tupperware / film'],
-].map(([id, name]) => ({ id, name }));
+  // [id, nom affiché, recherche Drive, mots à exclure]
+  ['cafe', 'Café', 'café moulu', ['filtre', 'dosette', 'capsule', 'grain', 'soluble']], ['the', 'Thé', 'thé noir sachets', ['glace', 'boisson']],
+  ['lait_q', 'Lait (petit-déj)', 'lait demi-écrémé', ['chocolat', 'amande', 'avoine', 'poudre']], ['cereales', 'Céréales', 'céréales chocolat', ['barres']],
+  ['pain', 'Pain / baguette', 'baguette', ['viennoise', 'surgel', 'precuite']], ['pain_mie_q', 'Pain de mie', 'pain de mie nature', ['brioche']],
+  ['confiture', 'Confiture', 'confiture fraise', []], ['yaourts', 'Yaourts', 'yaourts nature', ['boire', 'grec', 'soja']],
+  ['fromage', 'Fromage', 'camembert', []], ['fruits', 'Fruits', 'pommes', ['compote', 'jus', 'chips', 'terre']],
+  ['biscuits', 'Biscuits', 'biscuits petit beurre', []], ['jus', 'Jus de fruits', "jus d'orange", ['sirop', 'concentre']],
+  ['eau', 'Eau', 'eau de source 6x1,5L', ['gazeuse', 'aromatisee']], ['papier_toilette', 'Papier toilette', 'papier toilette', ['humide']],
+  ['essuie_tout', 'Essuie-tout', 'essuie-tout', []], ['mouchoirs', 'Mouchoirs', 'mouchoirs', []], ['lessive', 'Lessive', 'lessive liquide', ['capsules', 'adoucissant']],
+  ['vaisselle', 'Liquide vaisselle', 'liquide vaisselle', ['lave-vaisselle', 'tablette']], ['eponges', 'Éponges', 'éponges', []],
+  ['sacs_poubelle', 'Sacs poubelle', 'sacs poubelle 30L', []], ['gel_douche', 'Gel douche', 'gel douche', ['recharge']],
+  ['shampoing', 'Shampoing', 'shampooing', ['apres']], ['dentifrice', 'Dentifrice', 'dentifrice', ['brosse']],
+  ['boites_conserv', 'Boîtes Tupperware / film', 'film étirable', []],
+].map(([id, name, q, exclure]) => ({ id, name, q, exclure }));
 
 // Formats courants en magasin (indicatifs, pour passer de « 300 g » à « 1 paquet de 500 g »).
 const pk = (size, unit, one, many) => ({ size, unit, one, many });
@@ -152,7 +157,7 @@ export const RECHERCHE_DRIVE = {
   carotte: R('carottes', ['rapees', 'petits pois', 'surgel', 'jus', 'fines', 'rondelles', 'conserve', 'puree']), salade: R('salade iceberg', ['composee', 'pates', 'riz']),
   champignon: R('champignons blancs de paris', ['conserve', 'surgel', 'bocal', 'sauce', 'emince', 'pieds et morceaux']), citron: R('citron jaune', ['jus', 'tarte', 'the']),
   avocat: R('avocat', ['sauce', 'guacamole']), poireau: R('poireaux', ['surgel', 'soupe', 'rondelles', 'emince']), concombre: R('concombre', ['sauce', 'tzatziki']),
-  poulet: R('filet de poulet', ['pane', 'nuggets', 'cordon', 'roti', 'tranche', 'dore', 'rillettes', 'emince', 'kebab'], ['poulet']),
+  poulet: R('filet de poulet', ['pane', 'nuggets', 'cordon', 'roti', 'tranche', 'dore', 'rillettes', 'emince', 'kebab', 'bolognaise', 'marine', 'cuisine', 'sauce', 'facon', 'croc', 'escalope'], ['poulet']),
   steak_hache: R('steak haché', ['surgel']), boeuf_hache: R('viande hachée boeuf', ['surgel', 'sauce', 'boulettes', 'porc'], ['hach']),
   saucisse: R('saucisses de toulouse', ['seche', 'cocktail', 'knack']), saumon: R('pavé de saumon', ['fume', 'surgel']),
   cabillaud: R('dos de cabillaud', ['pane', 'surgel']), lardons: R('lardons fumés', ['volaille', 'des']),

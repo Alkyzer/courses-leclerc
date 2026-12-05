@@ -115,7 +115,7 @@
   }
   const euros = (x) => `${(Number(x) || 0).toFixed(2).replace('.', ',')} €`;
   const choiceKey = (item) => (item.lineKey.includes('|') ? item.lineKey.split('|')[0] : item.lineKey);
-  const fmtQty = (item) => (item.unit === 'g' || item.unit === 'ml' ? `${Math.round(item.qty)} ${item.unit}` : item.unit ? `${Math.ceil(item.qty)} ${item.unit}` : '');
+  const fmtQty = (item) => { const n = Math.ceil(item.qty - 1e-9); if (item.unit === 'g' || item.unit === 'ml') return `${Math.round(item.qty)} ${item.unit}`; if (item.unit === 'pièce') return String(n); if (item.unit) return `${n} ${item.unit}${n > 1 ? 's' : ''}`; return ''; };
 
   const btn = el('button', { id: 'clc-btn', text: '🛒 Remplir mon panier', onclick: () => open() });
   document.body.appendChild(btn);
