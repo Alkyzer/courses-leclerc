@@ -147,7 +147,7 @@ export const MARQUES_LECLERC = [
 const R = (q, exclure = [], inclure = []) => (inclure.length ? { q, exclure, inclure } : { q, exclure });
 export const RECHERCHE_DRIVE = {
   oignon: R('oignons jaunes', ['rouge', 'frits', 'surgel', 'emince']), ail: R('ail filet', ['semoule', 'fines herbes', 'saucisson', 'fromage', 'croutons', 'gressins', 'chips', 'huile', 'sauce', 'puree', 'pain', 'beurre', 'semoule', 'surgel'], ['ail']),
-  tomate: R('tomates rondes', ['cerise', 'sechee', 'concass', 'sauce', 'puree']), courgette: R('courgette', ['surgel', 'grillee', 'rondelles', 'poelee', 'bebe', 'petits pots', 'soupe', 'puree']),
+  tomate: R('tomates rondes', ['cerise', 'sechee', 'concass', 'sauce', 'puree']), courgette: R('courgettes', ['surgel', 'grillee', 'rondelle', 'poelee', 'bebe', 'petits pots', 'soupe', 'puree', 'palets', 'cuisinees', 'tarte', 'bio']),
   poivron: R('poivron', ['surgel', 'lanieres', 'grille']), pdt: R('pommes de terre', ['surgel', 'frites', 'puree', 'chips', 'rissol']),
   carotte: R('carottes', ['rapees', 'petits pois', 'surgel', 'jus', 'fines', 'rondelles', 'conserve', 'puree']), salade: R('salade iceberg', ['composee', 'pates', 'riz']),
   champignon: R('champignons blancs de paris', ['conserve', 'surgel', 'bocal', 'sauce', 'emince', 'pieds et morceaux']), citron: R('citron jaune', ['jus', 'tarte', 'the']),
@@ -166,7 +166,7 @@ export const RECHERCHE_DRIVE = {
   riz: R('riz basmati', ['cuisson rapide', 'micro', 'sachet', 'complet', 'express']), semoule: R('semoule moyenne', ['dessert', 'au lait']),
   nouilles: R('nouilles chinoises', ['instantanees', 'curry']), tortillas: R('wraps nature', ['mais', 'chips']),
   huile: R("huile d'olive vierge extra", ['spray', 'aromatisee', 'gressins', 'thon', 'sardine', 'chips', 'anchois', 'filets', 'maquereau', 'olives', 'tomates'], ['huile', 'olive']), sel: R('sel fin', ['gros', 'parfume']), poivre: R('poivre noir moulu', ['baies', 'sauce']),
-  farine: R('farine de blé T45', ['complete', 'patisserie']), curry: R('curry', ['sauce', 'pate', 'plat', 'poulet', 'riz', 'chips', 'ketchup']), epices_chili: R('épices chili con carne', ['plat', 'riz', 'haricots', 'piment de cayenne - 400'], ['epice']),
+  farine: R('farine de blé T45', ['complete', 'patisserie']), curry: R('curry', ['sauce', 'pate', 'plat', 'poulet', 'riz', 'chips', 'ketchup']), epices_chili: R('épices chili', ['plat', 'riz', 'haricots', 'conserve']),
   sauce_soja: R('sauce soja salée', ['sucree']), bouillon: R('bouillon de légumes cubes', ['volaille', 'boeuf']), pesto: R('pesto basilic', ['rosso']),
   lait_coco: R('lait de coco', ['boisson', 'yaourt']), tomate_concassee: R('tomates concassées', ['sauce', 'basilic']),
   sauce_tomate: R('sauce tomate nature', ['bolognaise', 'pizza', 'basilic']), haricots_rouges: R('haricots rouges', ['chili', 'sauce']),
